@@ -13,6 +13,10 @@
 #include <dxgi1_5.h>
 #include <tchar.h>
 
+#ifdef SV_IMGUI_DEMO
+#include "sv/sv_demo.h"
+#endif
+
 #ifdef _DEBUG
 #define DX12_ENABLE_DEBUG_LAYER
 #endif
@@ -110,8 +114,14 @@ FrameContext* WaitForNextFrameContext();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 // Main code
-int main(int, char**)
+int main(int argc, char** argv)
 {
+#ifdef SV_IMGUI_DEMO
+    const bool sv_smoke_test = argc > 1 && strcmp(argv[1], "--sv-smoke-test") == 0;
+#else
+    (void)argc;
+    (void)argv;
+#endif
     // Make process DPI aware and obtain main monitor scale
     ImGui_ImplWin32_EnableDpiAwareness();
     float main_scale = ImGui_ImplWin32_GetDpiScaleForMonitor(::MonitorFromPoint(POINT{ 0, 0 }, MONITOR_DEFAULTTOPRIMARY));
@@ -137,6 +147,10 @@ int main(int, char**)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
+#ifdef SV_IMGUI_DEMO
+    if (sv_smoke_test)
+        io.IniFilename = nullptr;
+#endif
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
@@ -180,6 +194,10 @@ int main(int, char**)
     init_info.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu_handle, D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu_handle) { return g_pd3dSrvDescHeapAlloc.Alloc(out_cpu_handle, out_gpu_handle); };
     init_info.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE cpu_handle, D3D12_GPU_DESCRIPTOR_HANDLE gpu_handle)            { return g_pd3dSrvDescHeapAlloc.Free(cpu_handle, gpu_handle); };
     ImGui_ImplDX12_Init(&init_info);
+
+#ifdef SV_IMGUI_DEMO
+    SvImGui::InitializeDemo(!sv_smoke_test);
+#endif
 
     // Before 1.91.6: our signature was using a single descriptor. From 1.92, specifying SrvDescriptorAllocFn/SrvDescriptorFreeFn will be required to benefit from new features.
     //ImGui_ImplDX12_Init(g_pd3dDevice, APP_NUM_FRAMES_IN_FLIGHT, DXGI_FORMAT_R8G8B8A8_UNORM, g_pd3dSrvDescHeap, g_pd3dSrvDescHeap->GetCPUDescriptorHandleForHeapStart(), g_pd3dSrvDescHeap->GetGPUDescriptorHandleForHeapStart());
@@ -243,7 +261,14 @@ int main(int, char**)
         // Start the Dear ImGui frame
         ImGui_ImplDX12_NewFrame();
         ImGui_ImplWin32_NewFrame();
+#ifdef SV_IMGUI_DEMO
+        SvImGui::DemoBeforeFrame();
+#endif
         ImGui::NewFrame();
+
+#ifdef SV_IMGUI_DEMO
+        SvImGui::ShowDemo();
+#endif
 
         // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
         if (show_demo_window)
@@ -334,11 +359,18 @@ int main(int, char**)
             g_DeviceLost = true;
         g_SwapChainOccluded = (hr == DXGI_STATUS_OCCLUDED);
         g_frameIndex++;
+#ifdef SV_IMGUI_DEMO
+        if (sv_smoke_test && g_frameIndex >= 30)
+            done = true;
+#endif
     }
 
     WaitForPendingOperations();
 
     // Cleanup
+#ifdef SV_IMGUI_DEMO
+    SvImGui::ShutdownDemo();
+#endif
     ImGui_ImplDX12_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();

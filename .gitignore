@@ -6,6 +6,7 @@
 ## Dear ImGui artifacts
 imgui.ini
 imgui*.ini
+sv_windows.state
 
 ## General build artifacts
 *.o

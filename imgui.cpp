@@ -4595,6 +4595,9 @@ ImGuiContext::ImGuiContext(ImFontAtlas* shared_font_atlas)
     PlatformImeDataPrev.InputPos = ImVec2(-1.0f, -1.0f); // Different to ensure initial submission
 
     DockNodeWindowMenuHandler = NULL;
+    WindowTitleControls = NULL;
+    DockNodeIsReserved = NULL;
+    WindowTitleControlsUserData = NULL;
 
     SettingsLoaded = false;
     SettingsDirtyTimer = 0.0f;
@@ -7886,6 +7889,8 @@ void ImGui::RenderWindowTitleBarContents(ImGuiWindow* window, const ImRect& titl
     // FIXME: Would be nice to generalize the subtleties expressed here into reusable code.
     float pad_l = style.FramePadding.x;
     float pad_r = style.FramePadding.x;
+    if (g.WindowTitleControls)
+        pad_r += g.WindowTitleControls(&g, window, title_bar_rect, false, g.WindowTitleControlsUserData);
     float button_sz = g.FontSize;
     ImVec2 close_button_pos;
     ImVec2 collapse_button_pos;
@@ -7958,6 +7963,8 @@ void ImGui::RenderWindowTitleBarContents(ImGuiWindow* window, const ImRect& titl
     //if (g.IO.KeyShift) window->DrawList->AddRect(layout_r.Min, layout_r.Max, IM_COL32(255, 128, 0, 255)); // [DEBUG]
     //if (g.IO.KeyCtrl) window->DrawList->AddRect(clip_r.Min, clip_r.Max, IM_COL32(255, 128, 0, 255)); // [DEBUG]
     RenderTextClipped(layout_r.Min, layout_r.Max, name, NULL, &text_size, style.WindowTitleAlign, &clip_r);
+    if (g.WindowTitleControls)
+        g.WindowTitleControls(&g, window, title_bar_rect, true, g.WindowTitleControlsUserData);
 }
 
 void ImGui::UpdateWindowParentAndRootLinks(ImGuiWindow* window, ImGuiWindowFlags flags, ImGuiWindow* parent_window)
@@ -18331,6 +18338,9 @@ void ImGui::DockContextInitialize(ImGuiContext* ctx)
     g.SettingsHandlers.push_back(ini_handler);
 
     g.DockNodeWindowMenuHandler = &DockNodeWindowMenuHandler_Default;
+    g.WindowTitleControls = NULL;
+    g.DockNodeIsReserved = NULL;
+    g.WindowTitleControlsUserData = NULL;
 }
 
 void ImGui::DockContextShutdown(ImGuiContext* ctx)
@@ -19151,7 +19161,9 @@ static void ImGui::DockNodeRemoveWindow(ImGuiDockNode* node, ImGuiWindow* window
             DockNodeRemoveTabBar(node);
     }
 
-    if (node->Windows.Size == 0 && !node->IsCentralNode() && !node->IsDockSpace() && window->DockId != node->ID)
+    if (node->Windows.Size == 0 && !node->IsCentralNode() && !node->IsDockSpace() && window->DockId != node->ID
+        && !(g.DockNodeIsReserved && (g.DockNodeIsReserved(&g, node->ID, g.WindowTitleControlsUserData)
+            || (node->ParentNode && g.DockNodeIsReserved(&g, node->ParentNode->ID, g.WindowTitleControlsUserData)))))
     {
         // Automatic dock node delete themselves if they are not holding at least one tab
         DockContextRemoveNode(&g, node, true);
@@ -19343,7 +19355,20 @@ static void ImGui::DockNodeUpdateFlagsAndCollapse(ImGuiDockNode* node)
 
     // Auto-hide tab bar option
     ImGuiDockNodeFlags node_flags = node->MergedFlags;
-    if (node->WantHiddenTabBarUpdate && node->Windows.Size == 1 && (node_flags & ImGuiDockNodeFlags_AutoHideTabBar) && !node->IsHiddenTabBar())
+    bool has_title_controls = false;
+    if (g.WindowTitleControls)
+        for (ImGuiWindow* window : node->Windows)
+            has_title_controls |= g.WindowTitleControls(&g, window, node->Rect(), false, g.WindowTitleControlsUserData) > 0.0f;
+    if (has_title_controls)
+    {
+        // Managed decorations must remain reachable even in a single-tab node.
+        node->SharedFlags &= ~(ImGuiDockNodeFlags_NoTabBar | ImGuiDockNodeFlags_HiddenTabBar);
+        node->LocalFlagsInWindows &= ~(ImGuiDockNodeFlags_NoTabBar | ImGuiDockNodeFlags_HiddenTabBar);
+        node->SetLocalFlags(node->LocalFlags & ~(ImGuiDockNodeFlags_NoTabBar | ImGuiDockNodeFlags_HiddenTabBar));
+        node_flags = node->MergedFlags;
+        node->WantHiddenTabBarToggle = false;
+    }
+    if (!has_title_controls && node->WantHiddenTabBarUpdate && node->Windows.Size == 1 && (node_flags & ImGuiDockNodeFlags_AutoHideTabBar) && !node->IsHiddenTabBar())
         node->WantHiddenTabBarToggle = true;
     node->WantHiddenTabBarUpdate = false;
 
@@ -19388,6 +19413,8 @@ static void ImGui::DockNodeUpdateVisibleFlag(ImGuiDockNode* node)
     // Update visibility flag
     bool is_visible = (node->ParentNode == NULL) ? node->IsDockSpace() : node->IsCentralNode();
     is_visible |= (node->Windows.Size > 0);
+    ImGuiContext& g = *GImGui;
+    is_visible |= g.DockNodeIsReserved && g.DockNodeIsReserved(&g, node->ID, g.WindowTitleControlsUserData);
     is_visible |= (node->ChildNodes[0] && node->ChildNodes[0]->IsVisible);
     is_visible |= (node->ChildNodes[1] && node->ChildNodes[1]->IsVisible);
     node->IsVisible = is_visible;
@@ -20058,6 +20085,11 @@ static void ImGui::DockNodeUpdateTabBar(ImGuiDockNode* node, ImGuiWindow* host_w
     for (int color_n = 0; color_n < ImGuiWindowDockStyleCol_COUNT; color_n++)
         g.Style.Colors[GWindowDockStyleColors[color_n]] = backup_style_cols[color_n];
 
+    if (g.WindowTitleControls)
+        if (ImGuiTabItem* selected_tab = TabBarFindTabByID(tab_bar, tab_bar->SelectedTabId))
+            if (selected_tab->Window)
+                g.WindowTitleControls(&g, selected_tab->Window, title_bar_rect, true, g.WindowTitleControlsUserData);
+
     // Notify root of visible window (used to display title in OS task bar)
     if (node->VisibleWindow)
         if (is_focused || root_node->VisibleWindow == NULL)
@@ -20222,6 +20254,13 @@ static void ImGui::DockNodeCalcTabBarLayout(const ImGuiDockNode* node, ImRect* o
     float button_sz = g.FontSize;
     r.Min.x += style.FramePadding.x;
     r.Max.x -= style.FramePadding.x;
+    if (g.WindowTitleControls)
+    {
+        float reserved_width = 0.0f;
+        for (ImGuiWindow* window : node->Windows)
+            reserved_width = ImMax(reserved_width, g.WindowTitleControls(&g, window, r, false, g.WindowTitleControlsUserData));
+        r.Max.x -= reserved_width;
+    }
     ImVec2 window_menu_button_pos = ImVec2(r.Min.x, r.Min.y + style.FramePadding.y);
     if (node->HasCloseButton)
     {

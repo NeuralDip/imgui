@@ -2849,6 +2849,11 @@ struct ImGuiContext
     ImVector<ImTextureData*> UserTextures;                      // List of textures created/managed by user or third-party extension. Automatically appended into platform_io.Textures[].
     ImGuiDockContext        DockContext;
     void                    (*DockNodeWindowMenuHandler)(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tab_bar);
+    // Opt-in decoration extension: query (draw=false) reserves right-side pixels, draw=true submits controls.
+    // Callback must not mutate docking/window ownership during rendering. NULL preserves stock behavior.
+    float                   (*WindowTitleControls)(ImGuiContext*, ImGuiWindow*, const ImRect&, bool draw, void* user_data);
+    bool                    (*DockNodeIsReserved)(ImGuiContext*, ImGuiID, void* user_data);
+    void*                   WindowTitleControlsUserData;
 
     // Settings
     ImGuiPackedDate         SessionDate;                        // Packed copy of platform_io.Platform_SessionDate, when valid.
