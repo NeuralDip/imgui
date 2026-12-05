@@ -1979,6 +1979,29 @@ bool ActivateTableCell(TableState& state, const TableModel& model)
     return false;
 }
 
+TableUndoHistory::TableUndoHistory(std::size_t capacity) : capacity_(capacity)
+{
+    if (capacity < 50) throw std::invalid_argument("Table undo capacity must be at least 50");
+}
+void TableUndoHistory::Record(std::function<void()> undo)
+{
+    if (!undo) throw std::invalid_argument("Table undo action must not be empty");
+    actions_.push_back(std::move(undo));
+    if (actions_.size() > capacity_) actions_.pop_front();
+}
+bool TableUndoHistory::Undo()
+{
+    if (actions_.empty()) return false;
+    // Keep the entry if the application throws. Do not record during undo.
+    actions_.back()();
+    actions_.pop_back();
+    return true;
+}
+bool UndoTableMutation(TableState& state, const TableModel& model)
+{
+    return !state.editing && model.undo && model.undo();
+}
+
 bool DrawTable(const char* label, const TableModel& model, const std::vector<TableColumn>& columns,
                TableState& state, const TableOptions& options)
 {
@@ -2036,8 +2059,18 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
         const ImGuiID owner = ImGui::GetID("##table_keys");
         if (state.keyboard_focus && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
         {
-            if (!state.editing)
+            if (!state.editing && !ImGui::GetIO().WantTextInput && GImGui->ActiveId == 0)
             {
+                if (ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift &&
+                    !ImGui::GetIO().KeyAlt && Key(ImGuiKey_Z, owner))
+                {
+                    OwnKey(ImGuiKey_Z, owner);
+                    if (UndoTableMutation(state, model))
+                    {
+                        committed = true;
+                        view = BuildTableView(model, columns, state);
+                    }
+                }
                 for (auto key_direction : {std::pair<ImGuiKey, Direction>{ImGuiKey_UpArrow, Direction::Up},
                         {ImGuiKey_DownArrow, Direction::Down}, {ImGuiKey_LeftArrow, Direction::Left},
                         {ImGuiKey_RightArrow, Direction::Right}})

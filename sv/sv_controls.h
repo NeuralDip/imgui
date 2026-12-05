@@ -3,6 +3,7 @@
 #include "imgui.h"
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -73,6 +74,22 @@ bool FilteredCombo(const char* label, Id& committed, const std::vector<ComboItem
                    ComboState& state, bool show_filter = true);
 
 struct TableColumn { Id id = 0; std::string label; };
+// Instantiate in the APPLICATION, one per affected table. Record inverse
+// mutations only after successful user commits (not drafts/rejections/undo).
+// Actions capture stable IDs and app-owned data lifetimes, never visible indices.
+// Capacity cannot be less than the required 50 prior committed mutations.
+class TableUndoHistory
+{
+public:
+    explicit TableUndoHistory(std::size_t capacity = 50);
+    void Record(std::function<void()> undo);
+    bool Undo();
+    std::size_t Size() const { return actions_.size(); }
+    void Clear() { actions_.clear(); }
+private:
+    std::size_t capacity_;
+    std::deque<std::function<void()>> actions_;
+};
 struct TableModel
 {
     // Callbacks are borrowed for the duration of a call. No authoritative cell
@@ -82,6 +99,10 @@ struct TableModel
     std::function<bool(Id row, Id column)> editable;
     // Return false to reject a commit, leaving the editor open with its draft.
     std::function<bool(Id row, Id column, const std::string&)> commit;
+    // Application-owned history must retain at least 50 successful user
+    // mutations, including changes initiated outside the cell editor.
+    // Return true only if one committed mutation was undone.
+    std::function<bool()> undo;
 };
 struct Cell
 {
@@ -131,6 +152,8 @@ bool TableCellSelected(const TableState& state, const std::vector<Id>& rows,
 // Returns true only for an accepted commit; Escape cancels without a callback.
 bool ActivateTableCell(TableState& state, const TableModel& model);
 void CancelTableEdit(TableState& state);
+// Does not undo while a draft is being edited. No history/data retained in UI.
+bool UndoTableMutation(TableState& state, const TableModel& model);
 
 struct TableOptions
 {

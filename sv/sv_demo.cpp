@@ -3,6 +3,7 @@
 #include "sv_windows.h"
 #include "sv_controls.h"
 #include "sv_calendar.h"
+#include "sv_context.h"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -49,6 +50,7 @@ struct DemoHost
         {17, "Duplicate name", "Component", "Complete"}
     };
     TableState table;
+    TableUndoHistory table_history;
     std::vector<CalendarObject> calendar_objects;
     unsigned next_calendar_id = 100;
     bool show_calendar = true;
@@ -194,6 +196,7 @@ void ShowDemo()
         ImGui::Checkbox("Syntax highlights", &host->policy.automaticHighlight);
         ImGui::SameLine();
         ImGui::Checkbox("Calendar", &host->show_calendar);
+        RegisterLastControl({HashControlPath("sv.demo.calendar-toggle"), "[Calendar](cmd://inspect?id=calendar)"});
         for (const auto& window : host->windows.windows)
         {
             ImGui::PushID(static_cast<int>(window.id));
@@ -219,6 +222,7 @@ void ShowDemo()
     {
         ImGui::TextUnformatted("Combo: arrows highlight; Enter/Tab commit; Escape/outside cancels.");
         FilteredCombo("Candidate", host->chosen, host->choices, host->combo);
+        RegisterLastControl({HashControlPath("sv.demo.candidate"), "[Candidate](cmd://inspect?id=candidate)"});
         ImGui::Text("Committed stable ID: %llu", static_cast<unsigned long long>(host->chosen));
         ImGui::Separator();
         ImGui::TextWrapped("Filters: red + car - truck, blue (OR alternatives; AND/NOT terms). "
@@ -240,9 +244,16 @@ void ShowDemo()
         model.commit = [](Id id, Id column, const std::string& text) {
             auto* row = FindRow(id);
             if (!row || column == 102) return false;
+            const auto previous = column == 101 ? row->name : row->status;
+            if (previous == text) return true;
+            host->table_history.Record([id, column, previous] {
+                if (auto* target = FindRow(id))
+                    (column == 101 ? target->name : target->status) = previous;
+            });
             (column == 101 ? row->name : row->status) = text;
             return true;
         };
+        model.undo = [] { return host->table_history.Undo(); };
         TableOptions options;
         options.size = ImVec2(0, 260);
         DrawTable("Records", model, host->columns, host->table, options);
@@ -285,8 +296,15 @@ void ShowDemo()
         ImGui::End();
     }
     DrawMinimizedWindowTrays(host->windows, host->window_runtime);
+    // Append the shared popup to one consistent host after ALL registrations.
+    if (ImGui::Begin("SV requirements demonstration"))
+        DrawControlContextMenu();
+    ImGui::End();
     // Handlers may mutate application objects, so dispatch after all widget iteration.
     DispatchMarkdownCommands(host->markdown_state.queuedCommands, host->actions);
+    DispatchControlFeedback([](const std::string& hash) {
+        host->message = "Feedback requested for control: " + hash;
+    });
 }
 
 void ShutdownDemo()

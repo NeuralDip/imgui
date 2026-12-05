@@ -153,6 +153,35 @@ struct App
 };
 const std::vector<TableColumn> columns{{101, "Name"}, {202, "Group"}};
 
+void UndoTests()
+{
+    bool threw = false;
+    try { TableUndoHistory invalid(49); } catch (const std::invalid_argument&) { threw = true; }
+    CHECK(threw);
+    TableUndoHistory history;
+    int value = 0;
+    for (int i = 0; i < 70; ++i)
+    {
+        const int previous = value;
+        history.Record([&value, previous] { value = previous; });
+        ++value;
+    }
+    CHECK(history.Size() == 50);
+    TableState state;
+    TableModel model;
+    int requests = 0;
+    model.undo = [&] { ++requests; return history.Undo(); };
+    state.editing = true;
+    CHECK(!UndoTableMutation(state, model) && requests == 0);
+    state.editing = false;
+    for (int i = 0; i < 50; ++i) CHECK(UndoTableMutation(state, model));
+    CHECK(value == 20 && history.Size() == 0);
+    CHECK(!UndoTableMutation(state, model));
+    history.Record([&] { value = 7; });
+    CHECK(history.Undo() && value == 7);
+    CHECK(!UndoTableMutation(state, TableModel{}));
+}
+
 void TableTests()
 {
     App app;
@@ -293,6 +322,70 @@ struct Headless
         Frame(draw);
     }
 };
+
+void TableUndoShortcutTests()
+{
+    Headless headless;
+    App app;
+    TableUndoHistory history;
+    auto model = app.Model();
+    int requests = 0;
+    model.undo = [&] { ++requests; return history.Undo(); };
+    TableState state;
+    TableOptions options;
+    options.show_filters = false;
+    options.size = ImVec2(700, 260);
+    ImVec2 cell;
+    const auto read = model.text;
+    model.text = [&](Id row, Id column) {
+        if (row == 40 && column == 101)
+        {
+            const auto p = ImGui::GetCursorScreenPos();
+            cell = ImVec2(p.x + 30, p.y + ImGui::GetFrameHeight() / 2);
+        }
+        return read(row, column);
+    };
+    const auto draw = [&] { DrawTable("undo-table", model, columns, state, options); };
+    const auto change = [&] {
+        const auto old = app.names.at(40);
+        history.Record([&, old] { app.names.at(40) = old; });
+        app.names.at(40) = "changed";
+    };
+    const auto undo = [&] {
+        ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
+        headless.Frame(draw);
+        headless.KeyFrame(ImGuiKey_Z, draw);
+        ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+        headless.Frame(draw);
+    };
+    headless.Frame(draw); headless.Frame(draw);
+    change();
+    undo();
+    CHECK(requests == 0 && app.names.at(40) == "changed"); // No table focus.
+    headless.Click(cell, draw);
+    CHECK(state.keyboard_focus);
+    undo();
+    CHECK(requests == 1 && app.names.at(40) == "Beta");
+    change();
+    headless.KeyFrame(ImGuiKey_Enter, draw);
+    headless.Frame(draw);
+    CHECK(state.editing);
+    ImGui::GetIO().AddInputCharactersUTF8("draft");
+    headless.Frame(draw);
+    undo();
+    CHECK(requests == 1 && state.editing && app.names.at(40) == "changed");
+    headless.KeyFrame(ImGuiKey_Escape, draw);
+    headless.Frame(draw);
+    undo();
+    CHECK(requests == 2 && app.names.at(40) == "Beta");
+    change();
+    state.filters[101].SetQuery("changed");
+    headless.Frame(draw);
+    CHECK(state.active.row == 40);
+    undo();
+    CHECK(requests == 3 && app.names.at(40) == "Beta");
+    CHECK(state.active == Cell{}); // Undo immediately reapplies active filters.
+}
 
 void WidgetTests()
 {
@@ -437,6 +530,8 @@ int main()
         FilterTests();
         ComboTests();
         TableTests();
+        UndoTests();
+        TableUndoShortcutTests();
         WidgetTests();
     }
     catch (const std::exception& ex)

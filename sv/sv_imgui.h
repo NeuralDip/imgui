@@ -28,6 +28,18 @@
 // - CalendarModel borrows application objects; create returns an object and
 //   insert writes it into the application's model. Calendar UI state uses the
 //   context's ini settings. InitializeCalendarSettings may be called before NewFrame.
+// - Tables: retain TableUndoHistory (or equivalent >=50-entry committed history)
+//   in the application and supply TableModel::undo. Record successful mutations
+//   in the application's commit path; drafts must not enter committed history.
+// - Context menus: assign HashControlPath(stable_path) or an application hash,
+//   then call RegisterLastControl after each participating widget, or
+//   RegisterControlRect for custom draw/layout surfaces. This is opt-in for stock,
+//   SV and third-party widgets alike; no unregistered controls are intercepted.
+//   DrawControlContextMenu once per frame in a consistent host window after
+//   registrations, then DispatchControlFeedback after all UI traversal.
+// - Use sv_tooltips.h for tooltip wording/templates in integrated controls.
+//   Upstream ImGui examples/debug UIs and the companion renderer have their own
+//   tooltip call sites; those are not rewritten by merely including this header.
 //
 // See the module headers for detailed contracts and sv_demo.cpp for a host.
 #pragma once
@@ -35,3 +47,5 @@
 #include "sv_controls.h"
 #include "sv_windows.h"
 #include "sv_calendar.h"
+#include "sv_context.h"
+#include "sv_tooltips.h"

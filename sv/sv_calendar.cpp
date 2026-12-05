@@ -1,4 +1,5 @@
 #include "sv_calendar.h"
+#include "sv_tooltips.h"
 #include "imgui_internal.h"
 #include <algorithm>
 #include <chrono>
@@ -223,10 +224,7 @@ void QuarterTooltip(const CalendarDayItems& day, const std::vector<const Calenda
     {
         const auto& object = *objects[index];
         // Both fields are plain text; preserve literal %, ##, and markup.
-        const auto project_end = object.project_name.find_first_of("\r\n");
-        const auto content_end = object.content.find_first_of("\r\n");
-        const auto summary = object.project_name.substr(0, project_end) + ": " +
-                             object.content.substr(0, content_end);
+        const auto summary = Tooltips::Quarter(object.project_name, object.content);
         ImGui::TextUnformatted(summary.c_str());
     }
     ImGui::EndTooltip();
@@ -369,12 +367,12 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     if (ImGui::ArrowButton("Previous", ImGuiDir_Left))
         state.anchor = static_cast<CalendarDay>(std::max<std::int64_t>(
             CivilDay(1, 1, 1), static_cast<std::int64_t>(state.anchor) - period.days));
-    ImGui::SetItemTooltip("Previous");
+    ImGui::SetItemTooltip("%s", Tooltips::Previous);
     ImGui::SameLine();
     if (ImGui::ArrowButton("Next", ImGuiDir_Right))
         state.anchor = static_cast<CalendarDay>(std::min<std::int64_t>(
             CivilDay(9999, 12, 31), static_cast<std::int64_t>(state.anchor) + period.days));
-    ImGui::SetItemTooltip("Next");
+    ImGui::SetItemTooltip("%s", Tooltips::Next);
     ImGui::SameLine();
     const float control_size = ImGui::GetFrameHeight();
     if (ImGui::Button("##Today", ImVec2(control_size, control_size)))
@@ -384,7 +382,7 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     auto* controls_draw = ImGui::GetWindowDrawList();
     controls_draw->AddCircle(today_center, control_size * .26f, ImGui::GetColorU32(ImGuiCol_Text));
     controls_draw->AddCircle(today_center, control_size * .10f, ImGui::GetColorU32(ImGuiCol_Text));
-    ImGui::SetItemTooltip("Today");
+    ImGui::SetItemTooltip("%s", Tooltips::Today);
     ImGui::SameLine();
     int view = static_cast<int>(state.view);
     ImGui::RadioButton("Week", &view, static_cast<int>(CalendarView::Week));
@@ -444,16 +442,7 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
                 {
                     const bool aggregate_color = quarter && !day.indices.empty();
-                    if (aggregate_color)
-                    {
-                        const auto color = AverageColor(day, objects);
-                        ImGui::GetWindowDrawList()->AddRectFilled(
-                            ImGui::GetWindowPos(),
-                            ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
-                                   ImGui::GetWindowPos().y + ImGui::GetWindowSize().y), color);
-                        ImGui::PushStyleColor(ImGuiCol_Text, ContrastText(color));
-                    }
-                    if (day.day == today && !aggregate_color)
+                    if (day.day == today)
                         ImGui::GetWindowDrawList()->AddRectFilled(
                             ImGui::GetWindowPos(),
                             ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
@@ -462,17 +451,22 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                     DrawDayTitle(day.day, quarter);
                     if (quarter)
                     {
-                        if (!day.indices.empty())
-                            ImGui::Text("%zu", day.indices.size());
                         if (aggregate_color)
                         {
+                            const auto color = AverageColor(day, objects);
+                            char count[32];
+                            std::snprintf(count, sizeof(count), "%zu", day.indices.size());
+                            const auto pos = ImGui::GetCursorScreenPos();
+                            const auto text_size = ImGui::CalcTextSize(count);
+                            const float inset = ImGui::GetStyle().FramePadding.x;
+                            ImGui::GetWindowDrawList()->AddRectFilled(
+                                pos, ImVec2(pos.x + text_size.x + inset * 2,
+                                            pos.y + ImGui::GetTextLineHeight()),
+                                color, ImGui::GetStyle().FrameRounding);
+                            ImGui::SetCursorScreenPos(ImVec2(pos.x + inset, pos.y));
+                            ImGui::PushStyleColor(ImGuiCol_Text, ContrastText(color));
+                            ImGui::TextUnformatted(count);
                             ImGui::PopStyleColor();
-                            if (day.day == today)
-                                ImGui::GetWindowDrawList()->AddRect(
-                                    ImGui::GetWindowPos(),
-                                    ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
-                                           ImGui::GetWindowPos().y + ImGui::GetWindowSize().y),
-                                    ImGui::GetColorU32(ImGuiCol_Header), 0, 2.f);
                         }
                     }
                     else
@@ -522,10 +516,8 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                                     if (ImGui::BeginItemTooltip())
                                     {
                                         // No format interpretation, markdown, or multiple tooltip sources.
-                                        if (!object.label.empty())
-                                            ImGui::TextUnformatted(object.label.c_str());
-                                        if (!object.tooltip.empty() && object.tooltip != object.label)
-                                            ImGui::TextUnformatted(object.tooltip.c_str());
+                                        const auto tooltip = Tooltips::Object(object.label, object.tooltip);
+                                        ImGui::TextUnformatted(tooltip.c_str());
                                         ImGui::EndTooltip();
                                     }
                                     ImGui::PopID();

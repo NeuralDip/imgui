@@ -418,6 +418,9 @@ void UpdatedPresentationTests()
     other.content = "Only one line\nHidden second line";
     other.priority = -50; // Quarter summary retains input order, not priority.
     session.objects.push_back(other);
+    // Distinct from black/white contrast text, so accidental date recoloring
+    // cannot pass merely because the current theme happens to be white.
+    ImGui::GetStyle().Colors[ImGuiCol_Text] = ImVec4(.3f, .8f, .7f, 1.f);
     session.state->view = CalendarView::Quarter;
     session.Frame(); session.Frame();
     auto* cell = session.FirstCell();
@@ -429,7 +432,11 @@ void UpdatedPresentationTests()
     CHECK(!HasColor(cell->DrawList, session.objects.front().color));
     CHECK(!HasColor(cell->DrawList, other.color));
     CHECK(!HasColor(empty->DrawList, average));
-    CHECK(TextVertices(cell->DrawList, IM_COL32(0, 0, 0, 255)) >= 8); // Date and count.
+    for (const auto& vertex : cell->DrawList->VtxBuffer)
+        if (vertex.col == average)
+            CHECK(vertex.pos.y >= cell->Pos.y + ImGui::GetTextLineHeightWithSpacing());
+    CHECK(TextVertices(cell->DrawList, IM_COL32(0, 0, 0, 255)) == 4); // Count only.
+    CHECK(TextVertices(cell->DrawList, ImGui::GetColorU32(ImGuiCol_Text)) == 4); // Date.
     CHECK(session.FirstObjects() == nullptr);
     // The entire cell is the hover target, including blank space below numbers.
     ImGui::GetIO().AddMousePosEvent(cell->Pos.x + cell->Size.x * .5f,
@@ -450,7 +457,8 @@ void UpdatedPresentationTests()
     session.objects.front().color = IM_COL32(5, 5, 5, 255);
     session.objects.back().color = IM_COL32(5, 5, 5, 255);
     session.Frame();
-    CHECK(TextVertices(cell->DrawList, IM_COL32(255, 255, 255, 255)) >= 8);
+    CHECK(TextVertices(cell->DrawList, IM_COL32(255, 255, 255, 255)) == 4);
+    CHECK(TextVertices(cell->DrawList, ImGui::GetColorU32(ImGuiCol_Text)) == 4);
     // Check arithmetic averaging of alpha as well as RGB channels.
     session.objects.front().color = IM_COL32(20, 40, 60, 64);
     session.objects.back().color = IM_COL32(60, 80, 100, 192);
