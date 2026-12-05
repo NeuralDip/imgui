@@ -1,4 +1,4 @@
-// Opt-in SV extensions for the requirements in sv_imgui_requirements_v00_0001.csv.
+// Opt-in SV extensions for the requirements in sv_imgui_requirements_v00_0002.csv.
 //
 // Build from this checkout with the companion ../imgui_rich_md checkout present:
 //   cmake -S . -B build-sv -G "Visual Studio 18 2026" -A x64
@@ -25,9 +25,13 @@
 //   SaveWindowState/LoadWindowState exchange application-persisted layout bytes.
 // - TextFilter is separate from ImGuiTextFilter. Quote or backslash-escape
 //   operators when matching literal "+", "-" or "," characters.
+// - CalendarModel borrows application objects; create returns an object and
+//   insert writes it into the application's model. Calendar UI state uses the
+//   context's ini settings. InitializeCalendarSettings may be called before NewFrame.
 //
 // See the module headers for detailed contracts and sv_demo.cpp for a host.
 #pragma once
 #include "sv_markdown.h"
 #include "sv_controls.h"
 #include "sv_windows.h"
+#include "sv_calendar.h"

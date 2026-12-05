@@ -2,7 +2,9 @@
 #include "sv_markdown.h"
 #include "sv_windows.h"
 #include "sv_controls.h"
+#include "sv_calendar.h"
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -47,6 +49,9 @@ struct DemoHost
         {17, "Duplicate name", "Component", "Complete"}
     };
     TableState table;
+    std::vector<CalendarObject> calendar_objects;
+    unsigned next_calendar_id = 100;
+    bool show_calendar = true;
     std::string message;
     bool persist = true;
     bool layout_loaded = false;
@@ -100,6 +105,20 @@ void InitializeDemo(bool persist)
     IM_ASSERT(!host);
     host = std::make_unique<DemoHost>();
     host->persist = persist;
+    InitializeCalendarSettings();
+    const auto today = CalendarTimeZone{}.Day(std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+    for (int i = 0; i < 18; ++i)
+    {
+        CalendarObject object;
+        object.id = "demo-event-" + std::to_string(i);
+        object.utc_seconds = static_cast<std::int64_t>(today + i / 6) * 86400 + 12 * 3600;
+        object.label = "Event " + std::to_string(i + 1);
+        object.tooltip = object.label + "\nApplication-owned plain-text details.";
+        object.color = i % 2 ? IM_COL32(65, 135, 185, 255) : IM_COL32(135, 100, 65, 255);
+        object.priority = i % 3;
+        host->calendar_objects.push_back(std::move(object));
+    }
     host->renderer = RichMd::CreateContext();
     host->services.renderer = host->renderer;
     host->services.actions = &host->actions;
@@ -171,6 +190,8 @@ void ShowDemo()
         ImGui::Checkbox("Render-only task exception", &host->policy.renderOnlyTaskToggle);
         ImGui::SameLine();
         ImGui::Checkbox("Syntax highlights", &host->policy.automaticHighlight);
+        ImGui::SameLine();
+        ImGui::Checkbox("Calendar", &host->show_calendar);
         for (const auto& window : host->windows.windows)
         {
             ImGui::PushID(static_cast<int>(window.id));
@@ -226,6 +247,38 @@ void ShowDemo()
         ImGui::ColorEdit4("Text selection (context-wide)",
                          &ImGui::GetStyle().Colors[ImGuiCol_TextSelectedBg].x);
         EndManagedWindow();
+    }
+    if (host->show_calendar)
+    {
+        ImGui::SetNextWindowSize(ImVec2(1060, 740), ImGuiCond_FirstUseEver);
+        // An ordinary host window embeds the widget; no managed calendar window.
+        if (ImGui::Begin("Calendar widget", &host->show_calendar))
+        {
+            ImGui::TextUnformatted("UTC | Click empty day space to create; click a block for its stable ID.");
+            CalendarModel model;
+            model.objects = [] {
+                std::vector<const CalendarObject*> result;
+                for (const auto& object : host->calendar_objects)
+                    result.push_back(&object);
+                return result;
+            };
+            model.object_click = [](const std::string& id) {
+                host->message = "Calendar object: " + id;
+            };
+            model.create = [](CalendarDay day) -> std::optional<CalendarObject> {
+                CalendarObject object;
+                object.id = "created-" + std::to_string(host->next_calendar_id++);
+                object.utc_seconds = static_cast<std::int64_t>(day) * 86400 + 12 * 3600;
+                object.label = "New event";
+                object.tooltip = "Created by the application's callback.";
+                return object;
+            };
+            model.insert = [](CalendarDay, CalendarObject object) {
+                host->calendar_objects.push_back(std::move(object));
+            };
+            CalendarWidget("Schedule", model);
+        }
+        ImGui::End();
     }
     DrawMinimizedWindowTrays(host->windows, host->window_runtime);
     // Handlers may mutate application objects, so dispatch after all widget iteration.

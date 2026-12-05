@@ -1,0 +1,359 @@
+#include "sv/sv_calendar.h"
+#include "imgui_internal.h"
+#include "backends/imgui_impl_null.h"
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <deque>
+#include <limits>
+#include <stdexcept>
+
+using namespace SvImGui;
+namespace
+{
+int failures = 0, checks = 0;
+#define CHECK(...) do { ++checks; if (!(__VA_ARGS__)) { ++failures; std::fprintf(stderr, "%s:%d CHECK failed: %s\n", __FILE__, __LINE__, #__VA_ARGS__); } } while (false)
+template<class F> void Throws(F f)
+{
+    bool threw = false;
+    try { f(); } catch (const std::exception&) { threw = true; }
+    CHECK(threw);
+}
+void DateTests()
+{
+    CHECK(CalendarDayFromDate(1970, 1, 1) == 0);
+    CHECK(CalendarDayFromDate(1969, 12, 31) == -1);
+    CHECK(CalendarWeekday(0) == 4);
+    CHECK(CalendarWeekday(CalendarDayFromDate(2026, 12, 6)) == 0);
+    CHECK(CalendarDayFromDate(2000, 3, 1) - CalendarDayFromDate(2000, 2, 28) == 2);
+    CHECK(CalendarDayFromDate(1900, 3, 1) - CalendarDayFromDate(1900, 2, 28) == 1);
+    Throws([] { CalendarDayFromDate(1900, 2, 29); });
+    Throws([] { CalendarDayFromDate(2026, 4, 31); });
+    Throws([] { CalendarDayFromDate(0, 1, 1); });
+    for (int y : {1, 100, 400, 1600, 1900, 1969, 2000, 2024, 9999})
+        for (int m = 1; m <= 12; ++m)
+            for (int d : {1, 28})
+            {
+                const auto date = CalendarDateFromDay(CalendarDayFromDate(y, m, d));
+                CHECK(date.year == y && date.month == m && date.day == d);
+            }
+    CalendarTimeZone zone;
+    CHECK(zone.Day(-1) == -1);
+    zone.utc_offset_minutes = 60;
+    CHECK(zone.Day(-1) == 0);
+    zone.utc_offset_minutes = -60;
+    CHECK(zone.Day(0) == -1);
+    Throws([&] { zone.Day(std::numeric_limits<std::int64_t>::max()); });
+    // A host's named-zone/DST conversion overrides the fixed offset.
+    int calls = 0;
+    zone.local_day = [&](std::int64_t utc) {
+        ++calls;
+        CalendarTimeZone dst;
+        dst.utc_offset_minutes = utc < 3600 ? -300 : -240;
+        return dst.Day(utc);
+    };
+    CHECK(zone.Day(0) == -1 && zone.Day(3600) == -1 && calls == 2);
+
+    CalendarUiState state;
+    state.anchor = CalendarDayFromDate(2026, 12, 9);
+    CalendarOptions options;
+    state.view = CalendarView::Week;
+    CHECK(CalendarVisiblePeriod(state, options).first == CalendarDayFromDate(2026, 12, 6));
+    options.week_mode = CalendarWeekMode::Rolling;
+    CHECK(CalendarVisiblePeriod(state, options).first == state.anchor);
+    CHECK(CalendarVisiblePeriod(state, options).days == 7);
+    state.view = CalendarView::Month;
+    CHECK(CalendarVisiblePeriod(state, options).first == state.anchor);
+    CHECK(CalendarVisiblePeriod(state, options).days == 28);
+    state.view = CalendarView::Quarter;
+    CHECK(CalendarVisiblePeriod(state, options).days == 91);
+    options.quarter_weeks = 12;
+    CHECK(CalendarVisiblePeriod(state, options).days == 84);
+    options.quarter_weeks = 10;
+    Throws([&] { CalendarVisiblePeriod(state, options); });
+}
+void ProjectionTests()
+{
+    CalendarObject a, b, c, d;
+    a.id = "a"; b.id = "b"; c.id = "c"; d.id = "d";
+    a.utc_seconds = b.utc_seconds = c.utc_seconds = 86399;
+    d.utc_seconds = 20 * 86400;
+    a.priority = 8; b.priority = c.priority = -1;
+    std::vector<const CalendarObject*> objects{&a, &b, &c, &d};
+    CalendarTimeZone zone;
+    auto days = BuildCalendarDays(objects, {0, 7}, zone);
+    CHECK(days.size() == 7 && days[0].indices == std::vector<std::size_t>({1, 2, 0}));
+    CHECK(days[1].indices.empty());
+    zone.utc_offset_minutes = 60;
+    days = BuildCalendarDays(objects, {0, 7}, zone);
+    CHECK(days[0].indices.empty() && days[1].indices.size() == 3);
+    CHECK(BuildCalendarDays(objects, {0, 7}, zone, false)[1].indices ==
+          std::vector<std::size_t>({0, 1, 2}));
+    b.id = a.id;
+    Throws([&] { BuildCalendarDays(objects, {0, 7}, zone); });
+    a.id.clear(); b.id.clear(); // Stable addresses allow multiple anonymous objects.
+    CHECK(BuildCalendarDays(objects, {0, 7}, zone)[1].indices.size() == 3);
+    Throws([&] { BuildCalendarDays({&a, &a}, {0, 7}, zone); });
+    Throws([&] { BuildCalendarDays({nullptr}, {0, 7}, zone); });
+}
+struct Session
+{
+    ImGuiContext* context;
+    CalendarOptions options;
+    CalendarModel model;
+    std::deque<CalendarObject> objects;
+    CalendarUiState* state = nullptr;
+    ImVec2 origin;
+    std::string clicked;
+    int creations = 0, insertions = 0;
+    bool cancel_create = false, throw_create = false, inserted = false;
+    bool visible = true;
+    Session()
+    {
+        context = ImGui::CreateContext();
+        ImGui::SetCurrentContext(context);
+        ImGui::GetIO().IniFilename = nullptr;
+        ImGui::GetIO().LogFilename = nullptr;
+        ImGui_ImplNull_Init();
+        options.now = [] { return std::int64_t(0); };
+        options.initial_anchor = 0;
+        options.initial_view = CalendarView::Week;
+        options.week_mode = CalendarWeekMode::Rolling;
+        options.size = ImVec2(1120, 700);
+        model.objects = [&] {
+            std::vector<const CalendarObject*> result;
+            for (const auto& object : objects) result.push_back(&object);
+            return result;
+        };
+        model.object_click = [&](const std::string& id) { clicked = id; };
+        model.create = [&](CalendarDay day) -> std::optional<CalendarObject> {
+            ++creations;
+            CHECK(!CalendarWidget("reentrant", model, options));
+            Throws([&] { GetCalendarUiState("reentrant"); });
+            if (throw_create) throw std::runtime_error("application create failure");
+            if (cancel_create) return {};
+            CalendarObject object;
+            object.id = "created-" + std::to_string(creations);
+            object.label = "Created event";
+            object.tooltip = "**plain** 100% text";
+            object.utc_seconds = static_cast<std::int64_t>(day) * 86400 + 43200;
+            return object;
+        };
+        model.insert = [&](CalendarDay day, CalendarObject object) {
+            CHECK(options.time_zone.Day(object.utc_seconds) == day);
+            CHECK(!CalendarWidget("reentrant", model, options));
+            ++insertions;
+            objects.push_back(std::move(object));
+        };
+    }
+    ~Session()
+    {
+        ImGui::SetCurrentContext(context);
+        ImGui_ImplNull_Shutdown();
+        ImGui::DestroyContext(context);
+    }
+    void Frame()
+    {
+        ImGui::SetCurrentContext(context);
+        ImGui_ImplNull_NewFrame();
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(10, 10));
+        ImGui::SetNextWindowSize(ImVec2(1160, 850));
+        ImGui::Begin("CalendarTest", nullptr, ImGuiWindowFlags_NoSavedSettings);
+        origin = ImGui::GetCursorScreenPos();
+        if (visible)
+        {
+            state = &GetCalendarUiState("calendar", options);
+            try { inserted |= CalendarWidget("calendar", model, options); }
+            catch (const std::runtime_error&) { CHECK(throw_create); }
+        }
+        ImGui::End();
+        ImGui::Render();
+        ImGui_ImplNullRender_RenderDrawData(ImGui::GetDrawData());
+    }
+    void Click(ImVec2 pos, int button = 0)
+    {
+        ImGui::SetCurrentContext(context);
+        ImGui::GetIO().AddMousePosEvent(pos.x, pos.y);
+        Frame();
+        ImGui::GetIO().AddMouseButtonEvent(button, true);
+        Frame();
+        ImGui::GetIO().AddMouseButtonEvent(button, false);
+        Frame();
+    }
+    ImGuiWindow* FirstObjects()
+    {
+        for (auto* window : context->Windows)
+            if (window->Active && std::strstr(window->Name, "/objects_"))
+                return window;
+        return nullptr;
+    }
+};
+void WidgetTests()
+{
+    Session session;
+    session.Frame(); session.Frame();
+    CHECK(session.state->view == CalendarView::Week && session.state->anchor == 0);
+    auto* objects_window = session.FirstObjects();
+    CHECK(objects_window != nullptr);
+    if (!objects_window) return;
+    const auto background = ImVec2(objects_window->Pos.x + 30, objects_window->Pos.y + 150);
+    session.Click(background);
+    CHECK(session.creations == 1 && session.insertions == 1 && session.inserted);
+    CHECK(session.objects.size() == 1 && session.clicked.empty());
+    objects_window = session.FirstObjects();
+    const auto block = ImVec2(objects_window->Pos.x + 25, objects_window->Pos.y +
+        ImGui::GetStyle().WindowPadding.y + 5);
+    session.Click(block);
+    CHECK(session.clicked == "created-1" && session.creations == 1);
+    const auto anchor = session.state->anchor;
+    CHECK(anchor == 0); // Clicking objects never selects/navigates dates.
+    session.Click(background, 1);
+    CHECK(session.creations == 2 && session.insertions == 2);
+    session.cancel_create = true;
+    session.Click(background);
+    CHECK(session.creations == 3 && session.insertions == 2);
+    session.cancel_create = false;
+    session.throw_create = true;
+    session.Click(background);
+    CHECK(session.creations == 4 && session.insertions == 2);
+    session.throw_create = false;
+    session.Click(background);
+    CHECK(session.creations == 5 && session.insertions == 3); // Guard recovered.
+    // Built-in navigation: previous, next and Today.
+    session.Click(ImVec2(session.origin.x + 25, session.origin.y + 8));
+    CHECK(session.state->anchor == -7);
+    const float next_x = session.origin.x + ImGui::CalcTextSize("Previous").x +
+        ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x + 12;
+    session.Click(ImVec2(next_x, session.origin.y + 8));
+    CHECK(session.state->anchor == 0);
+    session.state->anchor = 40;
+    const float today_x = next_x - 12 + ImGui::CalcTextSize("Next").x +
+        ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x + 12;
+    session.Click(ImVec2(today_x, session.origin.y + 8));
+    CHECK(session.state->anchor == 0);
+    // Month clips to four object boxes; mouse wheel reveals later boxes.
+    session.state->view = CalendarView::Month;
+    for (int i = 0; i < 12; ++i)
+    {
+        CalendarObject object;
+        object.id = "overflow-" + std::to_string(i);
+        object.utc_seconds = 43200;
+        session.objects.push_back(object);
+    }
+    session.Frame(); session.Frame();
+    objects_window = session.FirstObjects();
+    CHECK(objects_window && objects_window->ScrollMax.y > 0);
+    if (objects_window)
+    {
+        ImGui::GetIO().AddMousePosEvent(objects_window->Pos.x + 20, objects_window->Pos.y + 25);
+        session.Frame();
+        ImGui::GetIO().AddMouseWheelEvent(0, -3);
+        session.Frame(); session.Frame();
+        CHECK(objects_window->Scroll.y > 0 && session.state->scroll[0] > 0);
+        const float saved_scroll = session.state->scroll[0];
+        session.visible = false; session.Frame(); session.Frame();
+        session.visible = true; session.Frame(); session.Frame(); session.Frame();
+        CHECK(session.FirstObjects()->Scroll.y == saved_scroll);
+    }
+    session.state->view = CalendarView::Quarter;
+    session.state->anchor = 100;
+    session.state->scroll[101] = 42;
+    session.visible = false; session.Frame();
+    session.visible = true; session.Frame();
+    CHECK(session.state->view == CalendarView::Quarter && session.state->anchor == 100);
+    std::size_t size = 0;
+    const char* bytes = ImGui::SaveIniSettingsToMemory(&size);
+    const std::string saved(bytes, size);
+    CHECK(saved.find("[SvCalendar]") != std::string::npos);
+    {
+        Session restored;
+        // Deliberately load BEFORE automatic handler registration.
+        ImGui::LoadIniSettingsFromMemory(saved.data(), saved.size());
+        restored.Frame(); restored.Frame();
+        CHECK(restored.state->view == CalendarView::Quarter && restored.state->anchor == 100);
+        CHECK(restored.state->scroll[101] == 42);
+        restored.state->anchor = 200;
+    }
+    session.Frame();
+    CHECK(session.state->anchor == 100); // Independent ImGui contexts.
+}
+void IdentityAndAppearanceTests()
+{
+    Session session;
+    CalendarObject object;
+    object.label = "App label";
+    object.tooltip = "**literal** tooltip with 100% and <tags>";
+    object.color = IM_COL32(13, 201, 77, 255);
+    object.utc_seconds = 43200;
+    session.objects.push_back(object); // Empty ID uses stable application address.
+    session.Frame(); session.Frame();
+    const auto* window = session.FirstObjects();
+    CHECK(window != nullptr);
+    if (!window) return;
+    const ImVec2 block(window->Pos.x + 20, window->Pos.y +
+        ImGui::GetStyle().WindowPadding.y + 5);
+    session.Click(block);
+    const std::string anonymous = session.clicked;
+    CHECK(anonymous.find("session:") == 0);
+    session.objects.front().label = "Renamed";
+    session.objects.front().priority = -100;
+    session.clicked.clear();
+    session.Click(block);
+    CHECK(session.clicked == anonymous);
+    for (int i = 0; i < 60; ++i) session.Frame();
+    int tooltips = 0;
+    for (const auto* item : session.context->Windows)
+        if (item->Active && (item->Flags & ImGuiWindowFlags_Tooltip)) ++tooltips;
+    CHECK(tooltips == 1);
+    const auto has_object_color = [&] {
+        const auto* data = ImGui::GetDrawData();
+        for (int i = 0; i < data->CmdListsCount; ++i)
+            for (const auto& vertex : data->CmdLists[i]->VtxBuffer)
+                if (vertex.col == object.color) return true;
+        return false;
+    };
+    CHECK(has_object_color());
+    session.state->view = CalendarView::Month;
+    session.Frame(); session.Frame();
+    CHECK(has_object_color());
+    session.state->view = CalendarView::Quarter;
+    session.Frame(); session.Frame();
+    CHECK(!has_object_color()); // Aggregation never submits individual boxes.
+}
+void WorkloadTests()
+{
+    Session session;
+    session.options.initial_view = CalendarView::Quarter;
+    for (int day = 0; day < 91; ++day)
+        for (int i = 0; i < 99; ++i)
+        {
+            CalendarObject object;
+            object.id = std::to_string(day) + ":" + std::to_string(i);
+            object.utc_seconds = day * 86400 + 43200;
+            session.objects.push_back(std::move(object));
+        }
+    const auto projection = BuildCalendarDays(session.model.objects(), {0, 91}, {}, false);
+    CHECK(projection.size() == 91);
+    for (const auto& day : projection) CHECK(day.indices.size() == 99);
+    session.Frame(); session.Frame();
+    const auto start = std::chrono::steady_clock::now();
+    for (int frame = 0; frame < 30; ++frame) session.Frame();
+    const double ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - start).count() / 30;
+    std::printf("Quarter workload: 91 days x 99 objects, headless mean %.3f ms/frame\n", ms);
+    // Report timing, not a load-sensitive CI assertion. Reference-desktop FPS
+    // includes a real renderer and must be certified in that environment.
+}
+}
+int main()
+{
+    try { DateTests(); ProjectionTests(); WidgetTests(); IdentityAndAppearanceTests(); WorkloadTests(); }
+    catch (const std::exception& ex)
+    {
+        std::fprintf(stderr, "Unexpected exception: %s\n", ex.what());
+        ++failures;
+    }
+    std::printf("Calendar: %d checks, %d failures\n", checks, failures);
+    return failures ? 1 : 0;
+}
