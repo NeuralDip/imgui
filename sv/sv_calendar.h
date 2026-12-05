@@ -33,6 +33,9 @@ struct CalendarObject
     ImU32 color = IM_COL32(80, 140, 220, 255);
     std::string label, tooltip;
     int priority = 0; // Lower values first; ties preserve enumeration order.
+    // Application-owned note metadata used by Quarter's plain-text summary.
+    // Empty values are allowed; content is summarized up to the first CR or LF.
+    std::string project_name, content;
 };
 struct CalendarModel
 {
@@ -57,6 +60,9 @@ struct CalendarOptions
     CalendarTimeZone time_zone;
     // Optional clock for deterministic hosts/tests. Default: system UTC clock.
     std::function<std::int64_t()> now;
+    // false (default): creation is requested by a left click or a right click on empty space of a day.
+    // true: only a LEFT DOUBLE click on empty space of a day requests it (single clicks do nothing).
+    bool create_on_double_click = false;
 };
 struct CalendarUiState
 {

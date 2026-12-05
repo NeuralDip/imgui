@@ -181,6 +181,56 @@ void DrawDayTitle(CalendarDay day, bool quarter)
         ImGui::Text("%s %04d-%02d-%02d", weekdays[CalendarWeekday(day)], date.year, date.month, date.day);
     }
 }
+ImU32 AverageColor(const CalendarDayItems& day, const std::vector<const CalendarObject*>& objects)
+{
+    std::uint64_t r = 0, g = 0, b = 0, a = 0;
+    for (const auto index : day.indices)
+    {
+        const auto color = objects[index]->color;
+        r += (color >> IM_COL32_R_SHIFT) & 255;
+        g += (color >> IM_COL32_G_SHIFT) & 255;
+        b += (color >> IM_COL32_B_SHIFT) & 255;
+        a += (color >> IM_COL32_A_SHIFT) & 255;
+    }
+    const auto count = day.indices.size();
+    return IM_COL32(r / count, g / count, b / count, a / count);
+}
+ImU32 WindowBackground(ImGuiWindow* window)
+{
+    if (!(window->Flags & ImGuiWindowFlags_ChildWindow))
+        return ImGui::GetColorU32(ImGuiCol_WindowBg);
+    return ImAlphaBlendColors(WindowBackground(window->ParentWindow),
+                              ImGui::GetColorU32(ImGuiCol_ChildBg));
+}
+ImU32 ContrastText(ImU32 background)
+{
+    // Compare WCAG contrast ratios after compositing translucent object colors
+    // over the themed child/window background, not the uncomposited RGB alone.
+    const auto color = ImGui::ColorConvertU32ToFloat4(
+        ImAlphaBlendColors(WindowBackground(ImGui::GetCurrentWindow()), background));
+    const auto linear = [](float c) {
+        return c <= .04045f ? c / 12.92f : std::pow((c + .055f) / 1.055f, 2.4f);
+    };
+    const float luminance = .2126f * linear(color.x) + .7152f * linear(color.y) + .0722f * linear(color.z);
+    return (luminance + .05f) / .05f >= 1.05f / (luminance + .05f) ?
+        IM_COL32(0, 0, 0, 255) : IM_COL32(255, 255, 255, 255);
+}
+void QuarterTooltip(const CalendarDayItems& day, const std::vector<const CalendarObject*>& objects)
+{
+    if (day.indices.empty() || !ImGui::BeginItemTooltip())
+        return;
+    for (const auto index : day.indices)
+    {
+        const auto& object = *objects[index];
+        // Both fields are plain text; preserve literal %, ##, and markup.
+        const auto project_end = object.project_name.find_first_of("\r\n");
+        const auto content_end = object.content.find_first_of("\r\n");
+        const auto summary = object.project_name.substr(0, project_end) + ": " +
+                             object.content.substr(0, content_end);
+        ImGui::TextUnformatted(summary.c_str());
+    }
+    ImGui::EndTooltip();
+}
 }
 
 CalendarDay CalendarDayFromDate(int year, int month, int day)
@@ -316,20 +366,32 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     const auto old_view = state.view;
     const auto old_anchor = state.anchor;
     ImGui::PushID(label);
-    if (ImGui::Button("Previous"))
+    if (ImGui::ArrowButton("Previous", ImGuiDir_Left))
         state.anchor = static_cast<CalendarDay>(std::max<std::int64_t>(
             CivilDay(1, 1, 1), static_cast<std::int64_t>(state.anchor) - period.days));
+    ImGui::SetItemTooltip("Previous");
     ImGui::SameLine();
-    if (ImGui::Button("Next"))
+    if (ImGui::ArrowButton("Next", ImGuiDir_Right))
         state.anchor = static_cast<CalendarDay>(std::min<std::int64_t>(
             CivilDay(9999, 12, 31), static_cast<std::int64_t>(state.anchor) + period.days));
+    ImGui::SetItemTooltip("Next");
     ImGui::SameLine();
-    if (ImGui::Button("Today"))
+    const float control_size = ImGui::GetFrameHeight();
+    if (ImGui::Button("##Today", ImVec2(control_size, control_size)))
         state.anchor = today;
+    const auto today_min = ImGui::GetItemRectMin();
+    const ImVec2 today_center(today_min.x + control_size * .5f, today_min.y + control_size * .5f);
+    auto* controls_draw = ImGui::GetWindowDrawList();
+    controls_draw->AddCircle(today_center, control_size * .26f, ImGui::GetColorU32(ImGuiCol_Text));
+    controls_draw->AddCircle(today_center, control_size * .10f, ImGui::GetColorU32(ImGuiCol_Text));
+    ImGui::SetItemTooltip("Today");
     ImGui::SameLine();
     int view = static_cast<int>(state.view);
-    ImGui::SetNextItemWidth(105);
-    ImGui::Combo("View", &view, "Week\0Month\0Quarter\0");
+    ImGui::RadioButton("Week", &view, static_cast<int>(CalendarView::Week));
+    ImGui::SameLine();
+    ImGui::RadioButton("Month", &view, static_cast<int>(CalendarView::Month));
+    ImGui::SameLine();
+    ImGui::RadioButton("Quarter", &view, static_cast<int>(CalendarView::Quarter));
     state.view = static_cast<CalendarView>(view);
     // Rebuild the projection next frame after navigation, before rendering cells.
     // This avoids invoking application time-zone services inside open UI scopes.
@@ -381,7 +443,17 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                 if (ImGui::BeginChild("cell", ImVec2(0, cell_height), ImGuiChildFlags_Borders,
                                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
                 {
-                    if (day.day == today)
+                    const bool aggregate_color = quarter && !day.indices.empty();
+                    if (aggregate_color)
+                    {
+                        const auto color = AverageColor(day, objects);
+                        ImGui::GetWindowDrawList()->AddRectFilled(
+                            ImGui::GetWindowPos(),
+                            ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
+                                   ImGui::GetWindowPos().y + ImGui::GetWindowSize().y), color);
+                        ImGui::PushStyleColor(ImGuiCol_Text, ContrastText(color));
+                    }
+                    if (day.day == today && !aggregate_color)
                         ImGui::GetWindowDrawList()->AddRectFilled(
                             ImGui::GetWindowPos(),
                             ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
@@ -392,6 +464,16 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                     {
                         if (!day.indices.empty())
                             ImGui::Text("%zu", day.indices.size());
+                        if (aggregate_color)
+                        {
+                            ImGui::PopStyleColor();
+                            if (day.day == today)
+                                ImGui::GetWindowDrawList()->AddRect(
+                                    ImGui::GetWindowPos(),
+                                    ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x,
+                                           ImGui::GetWindowPos().y + ImGui::GetWindowSize().y),
+                                    ImGui::GetColorU32(ImGuiCol_Header), 0, 2.f);
+                        }
                     }
                     else
                     {
@@ -424,22 +506,26 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                                     if (hovered)
                                         draw->AddRect(pos, ImVec2(pos.x + size.x, pos.y + size.y),
                                                       ImGui::GetColorU32(ImGuiCol_Border));
-                                    if (!month)
                                     {
-                                        draw->PushClipRect(pos, ImVec2(pos.x + size.x, pos.y + size.y), true);
-                                        draw->AddText(ImVec2(pos.x + 3, pos.y + (box_height - line) * .5f),
-                                                      ImGui::GetColorU32(ImGuiCol_Text), object.label.c_str());
-                                        draw->PopClipRect();
+                                        const ImVec2 text_min(pos.x + 3,
+                                            pos.y + (box_height - ImGui::GetTextLineHeight()) * .5f);
+                                        const ImVec2 text_max(std::max(text_min.x, pos.x + size.x - 3),
+                                                              pos.y + size.y);
+                                        const auto first_line = object.label.find_first_of("\r\n");
+                                        const char* end = object.label.c_str() +
+                                            (first_line == std::string::npos ? object.label.size() : first_line);
+                                        ImGui::PushStyleColor(ImGuiCol_Text, ContrastText(object.color));
+                                        ImGui::RenderTextEllipsis(draw, text_min, text_max, text_max.x,
+                                                                  object.label.c_str(), end, nullptr);
+                                        ImGui::PopStyleColor();
                                     }
                                     if (ImGui::BeginItemTooltip())
                                     {
                                         // No format interpretation, markdown, or multiple tooltip sources.
-                                        if (month && !object.label.empty())
+                                        if (!object.label.empty())
                                             ImGui::TextUnformatted(object.label.c_str());
-                                        if (!object.tooltip.empty() && (!month || object.tooltip != object.label))
+                                        if (!object.tooltip.empty() && object.tooltip != object.label)
                                             ImGui::TextUnformatted(object.tooltip.c_str());
-                                        else if (!month)
-                                            ImGui::TextUnformatted(object.label.c_str());
                                         ImGui::EndTooltip();
                                     }
                                     ImGui::PopID();
@@ -468,11 +554,15 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
                         mouse.x >= cell_start.x && mouse.x < cell_start.x + cell_width &&
                         mouse.y >= cell_start.y && mouse.y < cell_start.y + cell_height &&
                         !ImGui::IsAnyItemHovered() &&
-                        (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
-                         ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
+                        (options.create_on_double_click
+                             ? ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)
+                             : (ImGui::IsMouseClicked(ImGuiMouseButton_Left) ||
+                                ImGui::IsMouseClicked(ImGuiMouseButton_Right))))
                         create_day = day.day;
                 }
                 ImGui::EndChild();
+                if (quarter)
+                    QuarterTooltip(day, objects);
                 ImGui::PopID();
             }
             ImGui::EndTable();

@@ -115,6 +115,8 @@ void InitializeDemo(bool persist)
         object.utc_seconds = static_cast<std::int64_t>(today + i / 6) * 86400 + 12 * 3600;
         object.label = "Event " + std::to_string(i + 1);
         object.tooltip = object.label + "\nApplication-owned plain-text details.";
+        object.project_name = i % 2 ? "Project Blue" : "Project Amber";
+        object.content = object.label + " notes\nMore details on the next line.";
         object.color = i % 2 ? IM_COL32(65, 135, 185, 255) : IM_COL32(135, 100, 65, 255);
         object.priority = i % 3;
         host->calendar_objects.push_back(std::move(object));
@@ -271,6 +273,8 @@ void ShowDemo()
                 object.utc_seconds = static_cast<std::int64_t>(day) * 86400 + 12 * 3600;
                 object.label = "New event";
                 object.tooltip = "Created by the application's callback.";
+                object.project_name = "Demo project";
+                object.content = "New event notes\nAdditional application-owned content.";
                 return object;
             };
             model.insert = [](CalendarDay, CalendarObject object) {

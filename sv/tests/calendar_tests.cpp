@@ -105,6 +105,7 @@ struct Session
     CalendarUiState* state = nullptr;
     ImVec2 origin;
     std::string clicked;
+    std::string rendered_text;
     int creations = 0, insertions = 0;
     bool cancel_create = false, throw_create = false, inserted = false;
     bool visible = true;
@@ -152,7 +153,7 @@ struct Session
         ImGui_ImplNull_Shutdown();
         ImGui::DestroyContext(context);
     }
-    void Frame()
+    void Frame(bool capture_text = false)
     {
         ImGui::SetCurrentContext(context);
         ImGui_ImplNull_NewFrame();
@@ -161,11 +162,18 @@ struct Session
         ImGui::SetNextWindowSize(ImVec2(1160, 850));
         ImGui::Begin("CalendarTest", nullptr, ImGuiWindowFlags_NoSavedSettings);
         origin = ImGui::GetCursorScreenPos();
+        if (capture_text)
+            ImGui::LogToBuffer();
         if (visible)
         {
             state = &GetCalendarUiState("calendar", options);
             try { inserted |= CalendarWidget("calendar", model, options); }
             catch (const std::runtime_error&) { CHECK(throw_create); }
+        }
+        if (capture_text)
+        {
+            rendered_text = context->LogBuffer.c_str();
+            ImGui::LogFinish();
         }
         ImGui::End();
         ImGui::Render();
@@ -188,7 +196,38 @@ struct Session
                 return window;
         return nullptr;
     }
+    ImGuiWindow* FirstCell(int index = 0)
+    {
+        for (auto* window : context->Windows)
+            if (window->Active && std::strstr(window->Name, "/cell_") &&
+                !std::strstr(window->Name, "/objects_") && index-- == 0)
+                return window;
+        return nullptr;
+    }
+    int Tooltips() const
+    {
+        int count = 0;
+        for (const auto* window : context->Windows)
+            if (window->Active && !window->Hidden && (window->Flags & ImGuiWindowFlags_Tooltip))
+                ++count;
+        return count;
+    }
 };
+bool HasColor(const ImDrawList* draw, ImU32 color)
+{
+    for (const auto& vertex : draw->VtxBuffer)
+        if (vertex.col == color) return true;
+    return false;
+}
+int TextVertices(const ImDrawList* draw, ImU32 color)
+{
+    int count = 0;
+    const auto white = ImGui::GetIO().Fonts->TexUvWhitePixel;
+    for (const auto& vertex : draw->VtxBuffer)
+        if (vertex.col == color && (vertex.uv.x != white.x || vertex.uv.y != white.y))
+            ++count;
+    return count;
+}
 void WidgetTests()
 {
     Session session;
@@ -221,15 +260,15 @@ void WidgetTests()
     session.Click(background);
     CHECK(session.creations == 5 && session.insertions == 3); // Guard recovered.
     // Built-in navigation: previous, next and Today.
-    session.Click(ImVec2(session.origin.x + 25, session.origin.y + 8));
+    const float control = ImGui::GetFrameHeight();
+    const float step = control + ImGui::GetStyle().ItemSpacing.x;
+    session.Click(ImVec2(session.origin.x + control * .5f, session.origin.y + 8));
     CHECK(session.state->anchor == -7);
-    const float next_x = session.origin.x + ImGui::CalcTextSize("Previous").x +
-        ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x + 12;
+    const float next_x = session.origin.x + step + control * .5f;
     session.Click(ImVec2(next_x, session.origin.y + 8));
     CHECK(session.state->anchor == 0);
     session.state->anchor = 40;
-    const float today_x = next_x - 12 + ImGui::CalcTextSize("Next").x +
-        ImGui::GetStyle().FramePadding.x * 2 + ImGui::GetStyle().ItemSpacing.x + 12;
+    const float today_x = next_x + step;
     session.Click(ImVec2(today_x, session.origin.y + 8));
     CHECK(session.state->anchor == 0);
     // Month clips to four object boxes; mouse wheel reveals later boxes.
@@ -319,7 +358,135 @@ void IdentityAndAppearanceTests()
     CHECK(has_object_color());
     session.state->view = CalendarView::Quarter;
     session.Frame(); session.Frame();
-    CHECK(!has_object_color()); // Aggregation never submits individual boxes.
+    CHECK(has_object_color()); // A single object's average is its own color.
+    CHECK(session.FirstObjects() == nullptr); // Still no individual boxes.
+}
+void UpdatedPresentationTests()
+{
+    Session session;
+    CalendarObject object;
+    object.id = "note-a";
+    object.utc_seconds = 43200;
+    object.label = "A label with ##literal text, 100%, and a deliberately long trailing suffix";
+    object.tooltip = "**Plain** details <tag> 100%";
+    object.project_name = "Project **A**";
+    object.content = "First line 100% <tag>\r\nSecond line must not appear";
+    object.color = IM_COL32(245, 245, 245, 255);
+    session.objects.push_back(object);
+    session.Frame(); session.Frame();
+    for (const auto view : {CalendarView::Week, CalendarView::Month})
+    {
+        session.state->view = view;
+        session.Frame(); session.Frame(true);
+        auto* window = session.FirstObjects();
+        CHECK(window != nullptr);
+        if (!window) return;
+        CHECK(session.rendered_text.find(object.label) != std::string::npos);
+        const auto black = IM_COL32(0, 0, 0, 255);
+        const auto white = IM_COL32(255, 255, 255, 255);
+        const int long_label_vertices = TextVertices(window->DrawList, black);
+        CHECK(long_label_vertices > 0);
+        session.objects.front().label = "Short";
+        session.Frame();
+        CHECK(TextVertices(window->DrawList, black) < long_label_vertices);
+        session.objects.front().label = object.label;
+        session.objects.front().color = IM_COL32(5, 5, 5, 255);
+        session.Frame();
+        CHECK(TextVertices(window->DrawList, white) > 0);
+        // A transparent white object is dark over the default dark background.
+        session.objects.front().color = IM_COL32(255, 255, 255, 0);
+        session.Frame();
+        CHECK(TextVertices(window->DrawList, white) > 0);
+        session.objects.front().color = object.color;
+        ImGui::GetIO().AddMousePosEvent(window->Pos.x + 20,
+            window->Pos.y + ImGui::GetStyle().WindowPadding.y + 5);
+        session.Frame();
+        CHECK(session.Tooltips() == 0);
+        for (int i = 0; i < 60; ++i) session.Frame();
+        session.Frame(true);
+        CHECK(session.Tooltips() == 1);
+        CHECK(session.rendered_text.find(object.label) != std::string::npos);
+        CHECK(session.rendered_text.find(object.tooltip) != std::string::npos);
+        ImGui::GetIO().AddMousePosEvent(-100, -100);
+        for (int i = 0; i < 60; ++i) session.Frame();
+    }
+    session.objects.front().color = IM_COL32(240, 200, 160, 255);
+    CalendarObject other = object;
+    other.id = "note-b";
+    other.color = IM_COL32(160, 180, 200, 255);
+    other.project_name = "Project B";
+    other.content = "Only one line\nHidden second line";
+    other.priority = -50; // Quarter summary retains input order, not priority.
+    session.objects.push_back(other);
+    session.state->view = CalendarView::Quarter;
+    session.Frame(); session.Frame();
+    auto* cell = session.FirstCell();
+    auto* empty = session.FirstCell(1);
+    CHECK(cell != nullptr && empty != nullptr);
+    if (!cell || !empty) return;
+    const auto average = IM_COL32(200, 190, 180, 255);
+    CHECK(HasColor(cell->DrawList, average));
+    CHECK(!HasColor(cell->DrawList, session.objects.front().color));
+    CHECK(!HasColor(cell->DrawList, other.color));
+    CHECK(!HasColor(empty->DrawList, average));
+    CHECK(TextVertices(cell->DrawList, IM_COL32(0, 0, 0, 255)) >= 8); // Date and count.
+    CHECK(session.FirstObjects() == nullptr);
+    // The entire cell is the hover target, including blank space below numbers.
+    ImGui::GetIO().AddMousePosEvent(cell->Pos.x + cell->Size.x * .5f,
+                                   cell->Pos.y + cell->Size.y - 8);
+    session.Frame();
+    CHECK(session.Tooltips() == 0);
+    for (int i = 0; i < 60; ++i) session.Frame();
+    session.Frame(true);
+    CHECK(session.Tooltips() == 1);
+    const auto first = session.rendered_text.find("Project **A**: First line 100% <tag>");
+    const auto second = session.rendered_text.find("Project B: Only one line");
+    CHECK(first != std::string::npos && second != std::string::npos && first < second);
+    CHECK(session.rendered_text.find("Second line") == std::string::npos);
+    CHECK(session.rendered_text.find("Hidden second") == std::string::npos);
+    ImGui::GetIO().AddMousePosEvent(empty->Pos.x + 20, empty->Pos.y + 20);
+    for (int i = 0; i < 60; ++i) session.Frame();
+    CHECK(session.Tooltips() == 0);
+    session.objects.front().color = IM_COL32(5, 5, 5, 255);
+    session.objects.back().color = IM_COL32(5, 5, 5, 255);
+    session.Frame();
+    CHECK(TextVertices(cell->DrawList, IM_COL32(255, 255, 255, 255)) >= 8);
+    // Check arithmetic averaging of alpha as well as RGB channels.
+    session.objects.front().color = IM_COL32(20, 40, 60, 64);
+    session.objects.back().color = IM_COL32(60, 80, 100, 192);
+    session.Frame();
+    CHECK(HasColor(cell->DrawList, IM_COL32(40, 60, 80, 128)));
+}
+void ViewControlsTests()
+{
+    Session session;
+    session.options.time_zone.utc_offset_minutes = -60;
+    session.Frame(); session.Frame();
+    const float control = ImGui::GetFrameHeight();
+    const float spacing = ImGui::GetStyle().ItemSpacing.x;
+    const float step = control + spacing;
+    const float y = session.origin.y + control * .5f;
+    const auto click_view = [&](const char* label, CalendarView expected) {
+        float x = session.origin.x + 3 * step;
+        for (const char* name : {"Week", "Month", "Quarter"})
+        {
+            if (std::strcmp(name, label) == 0) break;
+            x += control + ImGui::GetStyle().ItemInnerSpacing.x +
+                 ImGui::CalcTextSize(name).x + spacing;
+        }
+        session.Click(ImVec2(x + control * .5f, y));
+        CHECK(session.state->view == expected);
+    };
+    click_view("Month", CalendarView::Month);
+    click_view("Quarter", CalendarView::Quarter);
+    session.Click(ImVec2(session.origin.x + step + control * .5f, y));
+    CHECK(session.state->anchor == 91);
+    session.Click(ImVec2(session.origin.x + control * .5f, y));
+    CHECK(session.state->anchor == 0);
+    session.Click(ImVec2(session.origin.x + 2 * step + control * .5f, y));
+    CHECK(session.state->anchor == -1); // Today uses the configured time zone.
+    click_view("Week", CalendarView::Week);
+    CHECK(session.state->anchor == -1); // Switching view preserves the anchor.
 }
 void WorkloadTests()
 {
@@ -348,7 +515,11 @@ void WorkloadTests()
 }
 int main()
 {
-    try { DateTests(); ProjectionTests(); WidgetTests(); IdentityAndAppearanceTests(); WorkloadTests(); }
+    try
+    {
+        DateTests(); ProjectionTests(); WidgetTests(); IdentityAndAppearanceTests();
+        UpdatedPresentationTests(); ViewControlsTests(); WorkloadTests();
+    }
     catch (const std::exception& ex)
     {
         std::fprintf(stderr, "Unexpected exception: %s\n", ex.what());
