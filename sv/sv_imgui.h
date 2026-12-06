@@ -1,6 +1,7 @@
-// Opt-in SV extensions for the requirements in sv_imgui_requirements_v00_0002.csv.
+// Opt-in SV extensions for the requirements in sv_imgui_requirements_v00_0003.csv.
 //
-// Build from this checkout with the companion ../imgui_rich_md checkout present:
+// Build entirely from this checkout; initialize the non-ImGui md4c submodule:
+//   git submodule update --init --recursive
 //   cmake -S . -B build-sv -G "Visual Studio 18 2026" -A x64
 //   cmake --build build-sv --config Debug
 //   ctest --test-dir build-sv -C Debug --output-on-failure
@@ -38,8 +39,13 @@
 //   DrawControlContextMenu once per frame in a consistent host window after
 //   registrations, then DispatchControlFeedback after all UI traversal.
 // - Use sv_tooltips.h for tooltip wording/templates in integrated controls.
-//   Upstream ImGui examples/debug UIs and the companion renderer have their own
-//   tooltip call sites; those are not rewritten by merely including this header.
+//   Core ImGui, its demo/debug UI, SV and the integrated renderer share it.
+// - RichMd sources live in extensions/imgui_rich_md. NodeEditor sources live
+//   in extensions/node_editor and expose imgui_node_editor.h through sv_imgui.
+//   Both link the same imgui target; non-ImGui md4c remains external/md4c.
+// - Release CTest includes a headless calendar CPU budget (default 33.333 ms);
+//   override SV_IMGUI_CALENDAR_MAX_MS for a designated test environment.
+//   This regression gate does not certify renderer-inclusive reference FPS.
 //
 // See the module headers for detailed contracts and sv_demo.cpp for a host.
 #pragma once
@@ -49,3 +55,4 @@
 #include "sv_calendar.h"
 #include "sv_context.h"
 #include "sv_tooltips.h"
+#include "imgui_node_editor.h"

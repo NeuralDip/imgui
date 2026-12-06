@@ -3,6 +3,8 @@
 #include <fstream>
 #include <set>
 #include <stdexcept>
+#include <algorithm>
+#include <cmath>
 using namespace SvImGui;
 static int failures=0;
 #define CHECK(x) do {if(!(x)){std::cerr<<__LINE__<<": " #x "\n";++failures;}} while(0)
@@ -24,6 +26,8 @@ int main() {
     auto first=d.tasks[0],second=d.tasks[1];auto block=d.blocks[0].id;
     CHECK(!ToggleMarkdownTask(d,render,first));
     CHECK(ToggleMarkdownTask(d,reduced,second));
+    CHECK(std::find(d.undo.back().targets.begin(),d.undo.back().targets.end(),second.id)!=d.undo.back().targets.end());
+    CHECK(std::find(d.undo.back().targets.begin(),d.undo.back().targets.end(),block)!=d.undo.back().targets.end());
     auto expected=source;expected[second.marker]=' ';
     CHECK(d.source==expected);
     auto stableTask=d.tasks[1].id;CHECK(stableTask==second.id);
@@ -112,6 +116,12 @@ int main() {
     CHECK(d.source.compare(0,4,"````")==0);
     auto oldVersion=d.version;CHECK(InitializeMarkdown(d,9,"replacement",ids));CHECK(d.version>oldVersion);
     CHECK(!ReplaceMarkdown(d,editor,oldVersion,0,1,"stale"));
+    d.editable=false;
+    CHECK(!MarkdownCanEdit(d,editor));
+    CHECK(!ReplaceMarkdown(d,editor,d.version,0,1,"blocked"));
+    CHECK(InitializeMarkdown(d,9,"read-only replacement",ids));
+    CHECK(!d.editable&&!MarkdownCanEdit(d,editor));
+    d.editable=true;
     MarkdownCommand command;
     CHECK(ParseMarkdownCommand("cmd://open?id=%E4%BD%A0%20x",command));CHECK(command.id==u8"你 x");
     CHECK(!ParseMarkdownCommand("cmd://open?id=x&id=y",command));
@@ -148,7 +158,7 @@ int main() {
     io.BackendFlags|=ImGuiBackendFlags_RendererHasTextures;
     auto* renderer=RichMd::CreateContext();
     RichMd::RawRenderHooks hooks;hooks.restrictedHtml=true;hooks.plainCode=true;
-    int opened=0,toggled=0,loaded=0;size_t marker=0;ImVec2 target;
+    int opened=0,toggled=0,loaded=0;size_t marker=0;ImVec2 target;float rawWidth=0;
     hooks.onOpenLink=[&](const std::string& url){CHECK(url=="https://example.com");++opened;};
     hooks.onImage=[&](const std::string&)->std::optional<RichMd::MarkdownImage>{++loaded;return std::nullopt;};
     hooks.onTaskToggle=[&](size_t offset,bool){++toggled;marker=offset;};
@@ -158,6 +168,7 @@ int main() {
         ImGui::NewFrame();ImGui::SetNextWindowPos(ImVec2(10,10));ImGui::SetNextWindowSize(ImVec2(700,700));
         ImGui::Begin("Raw policy");target=ImGui::GetCursorScreenPos();
         auto* previous=RichMd::SetRawRenderHooks(&hooks);RichMd::RenderRaw(markdown);RichMd::SetRawRenderHooks(previous);
+        rawWidth=ImGui::GetItemRectSize().x;
         ImGui::End();ImGui::Render();
     };
     const std::string link="[link](https://example.com)";
@@ -167,6 +178,45 @@ int main() {
     frame(link,true,true);frame(link,false,true);CHECK(opened==2);
     frame("- [ ] task",false,false);frame("- [ ] task",true,false);frame("- [ ] task",false,false);
     CHECK(toggled==1&&marker==3);
+    frame("iiiiiiii",false,false);
+    const float proportionalWidth=rawWidth;
+    hooks.highlights.push_back({0,8,ImVec4(1,1,1,1),ImVec4(0,0,0,0),true});
+    frame("iiiiiiii",false,false);
+    const float monospaceWidth=rawWidth;
+    CHECK(std::fabs(monospaceWidth-proportionalWidth)>1.f);
+    hooks.highlights.clear();
+    {
+        // An application context can disable autolinks for ordinary rendering;
+        // SV's scoped parser dialect must still recognize its required URL set.
+        RichMd::MarkdownOptions options;options.autolinks=false;
+        auto* noAutolinks=RichMd::CreateContext(options);
+        MarkdownDocument document;
+        CHECK(InitializeMarkdown(document,77,"https://example.com",ids));
+        MarkdownWidgetState state;MarkdownServices api;api.renderer=noAutolinks;
+        int clicks=0;
+        api.openWebUrl=[&](const std::string& url){CHECK(url=="https://example.com");++clicks;};
+        MarkdownPolicy policy;
+        ImVec2 at;
+        const auto widgetFrame=[&](bool down,bool ctrl) {
+            io.AddKeyEvent(ImGuiMod_Ctrl,ctrl);
+            io.AddMousePosEvent(at.x+4,at.y+8);io.AddMouseButtonEvent(0,down);
+            ImGui::NewFrame();ImGui::SetNextWindowPos(ImVec2(10,10));ImGui::SetNextWindowSize(ImVec2(700,700));
+            ImGui::Begin("Scoped markdown dialect");at=ImGui::GetCursorScreenPos();
+            MarkdownWidget(document,state,policy,api);
+            ImGui::End();ImGui::Render();
+        };
+        widgetFrame(false,false);widgetFrame(false,false);widgetFrame(true,false);widgetFrame(false,false);
+        CHECK(clicks==1);
+        CHECK(InitializeMarkdown(document,77,"- [ ] task",ids));
+        policy.renderOnlyTaskToggle=true;
+        const auto task=document.tasks.front();
+        widgetFrame(false,false);widgetFrame(true,false);widgetFrame(false,false);
+        CHECK(document.tasks.front().checked);
+        CHECK(!document.undo.empty());
+        if(!document.undo.empty())
+            CHECK(std::find(document.undo.back().targets.begin(),document.undo.back().targets.end(),task.id)!=document.undo.back().targets.end());
+        RichMd::DestroyContext(noAutolinks);RichMd::SetCurrentContext(renderer);
+    }
     hooks.highlights.push_back({0,30,ImVec4(1,0,0,1),ImVec4(0,0,1,.2f)});
     frame("**highlight**\n\n![Alt](https://blocked.invalid/a.png)\n\n<span data-md-color='#00FF00'>safe</span>\n\n<img src='evil' onerror='x'>\n\n```cpp\n**plain**\n```",false,false);
     CHECK(loaded==1); // HTML <img> never invokes an image loader.

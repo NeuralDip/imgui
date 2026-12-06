@@ -4,6 +4,8 @@
 #include "sv_controls.h"
 #include "sv_calendar.h"
 #include "sv_context.h"
+#include "sv_tooltips.h"
+#include "imgui_node_editor.h"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -34,6 +36,7 @@ struct DemoHost
     MarkdownImagePolicy image_policy;
     MarkdownId next_id = 1000;
     RichMd::Context* renderer = nullptr;
+    ax::NodeEditor::EditorContext* node_editor = nullptr;
     ComboState combo;
     Id chosen = 1;
     std::vector<ComboItem> choices = {
@@ -116,7 +119,7 @@ void InitializeDemo(bool persist)
         object.id = "demo-event-" + std::to_string(i);
         object.utc_seconds = static_cast<std::int64_t>(today + i / 6) * 86400 + 12 * 3600;
         object.label = "Event " + std::to_string(i + 1);
-        object.tooltip = object.label + "\nApplication-owned plain-text details.";
+        object.tooltip = Tooltips::DemoCalendarDetails;
         object.project_name = i % 2 ? "Project Blue" : "Project Amber";
         object.content = object.label + " notes\nMore details on the next line.";
         object.color = i % 2 ? IM_COL32(65, 135, 185, 255) : IM_COL32(135, 100, 65, 255);
@@ -124,6 +127,9 @@ void InitializeDemo(bool persist)
         host->calendar_objects.push_back(std::move(object));
     }
     host->renderer = RichMd::CreateContext();
+    ax::NodeEditor::Config node_config;
+    node_config.SettingsFile = nullptr;
+    host->node_editor = ax::NodeEditor::CreateEditor(&node_config);
     host->services.renderer = host->renderer;
     host->services.actions = &host->actions;
     host->services.images = &host->image_policy;
@@ -283,7 +289,7 @@ void ShowDemo()
                 object.id = "created-" + std::to_string(host->next_calendar_id++);
                 object.utc_seconds = static_cast<std::int64_t>(day) * 86400 + 12 * 3600;
                 object.label = "New event";
-                object.tooltip = "Created by the application's callback.";
+                object.tooltip = Tooltips::DemoCreatedCalendarDetails;
                 object.project_name = "Demo project";
                 object.content = "New event notes\nAdditional application-owned content.";
                 return object;
@@ -295,6 +301,35 @@ void ShowDemo()
         }
         ImGui::End();
     }
+    ImGui::SetNextWindowSize(ImVec2(650, 350), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Integrated NodeEditor"))
+    {
+        namespace ed = ax::NodeEditor;
+        auto* previous = ed::GetCurrentEditor();
+        ed::SetCurrentEditor(host->node_editor);
+        ed::Begin("Demo canvas");
+        ed::BeginNode(ed::NodeId(1));
+        ImGui::TextUnformatted("Source");
+        ed::BeginPin(ed::PinId(11), ed::PinKind::Output);
+        ImGui::TextUnformatted("Output");
+        ed::EndPin();
+        ed::EndNode();
+        ed::BeginNode(ed::NodeId(2));
+        ImGui::TextUnformatted("Destination");
+        ed::BeginPin(ed::PinId(21), ed::PinKind::Input);
+        ImGui::TextUnformatted("Input");
+        ed::EndPin();
+        ed::EndNode();
+        if (ImGui::IsWindowAppearing())
+        {
+            ed::SetNodePosition(ed::NodeId(1), ImVec2(30, 30));
+            ed::SetNodePosition(ed::NodeId(2), ImVec2(300, 30));
+        }
+        ed::Link(ed::LinkId(100), ed::PinId(11), ed::PinId(21));
+        ed::End();
+        ed::SetCurrentEditor(previous);
+    }
+    ImGui::End();
     DrawMinimizedWindowTrays(host->windows, host->window_runtime);
     // Append the shared popup to one consistent host after ALL registrations.
     if (ImGui::Begin("SV requirements demonstration"))
@@ -314,6 +349,7 @@ void ShutdownDemo()
     SaveDemoState();
     DetachManagedWindows(host->window_runtime);
     RichMd::DestroyContext(host->renderer);
+    ax::NodeEditor::DestroyEditor(host->node_editor);
     host.reset();
 }
 }

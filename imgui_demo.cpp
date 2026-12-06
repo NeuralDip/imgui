@@ -133,6 +133,7 @@ Index of this file:
 #endif
 
 #include "imgui.h"
+#include "sv/sv_tooltips.h"
 #ifndef IMGUI_DISABLE
 
 // System includes
@@ -495,11 +496,11 @@ void ImGui::ShowDemoWindow(bool* p_open)
             IMGUI_DEMO_MARKER("Configuration");
             ImGui::SeparatorText("General");
             ImGui::CheckboxFlags("io.ConfigFlags: NavEnableKeyboard",    &io.ConfigFlags, ImGuiConfigFlags_NavEnableKeyboard);
-            ImGui::SameLine(); HelpMarker("Enable keyboard controls.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableKeyboardControls);
             ImGui::CheckboxFlags("io.ConfigFlags: NavEnableGamepad",     &io.ConfigFlags, ImGuiConfigFlags_NavEnableGamepad);
-            ImGui::SameLine(); HelpMarker("Enable gamepad controls. Require backend to set io.BackendFlags |= ImGuiBackendFlags_HasGamepad.\n\nRead instructions in imgui.cpp for details.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableGamepadControlsRequireBackendToSetIoBackendFlags);
             ImGui::CheckboxFlags("io.ConfigFlags: NoMouse",              &io.ConfigFlags, ImGuiConfigFlags_NoMouse);
-            ImGui::SameLine(); HelpMarker("Instruct dear imgui to disable mouse inputs and interactions.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::InstructDearImguiToDisableMouseInputsAndInteractions);
 
             // The "NoMouse" option can get us stuck with a disabled mouse! Let's provide an alternative way to fix it:
             if (io.ConfigFlags & ImGuiConfigFlags_NoMouse)
@@ -515,68 +516,68 @@ void ImGui::ShowDemoWindow(bool* p_open)
             }
 
             ImGui::CheckboxFlags("io.ConfigFlags: NoMouseCursorChange",  &io.ConfigFlags, ImGuiConfigFlags_NoMouseCursorChange);
-            ImGui::SameLine(); HelpMarker("Instruct backend to not alter mouse cursor shape and visibility.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::InstructBackendToNotAlterMouseCursorShapeAnd);
             ImGui::CheckboxFlags("io.ConfigFlags: NoKeyboard", &io.ConfigFlags, ImGuiConfigFlags_NoKeyboard);
-            ImGui::SameLine(); HelpMarker("Instruct dear imgui to disable keyboard inputs and interactions.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::InstructDearImguiToDisableKeyboardInputsAndInteractions);
 
             ImGui::Checkbox("io.ConfigInputTrickleEventQueue", &io.ConfigInputTrickleEventQueue);
-            ImGui::SameLine(); HelpMarker("Enable input queue trickling: some types of events submitted during the same frame (e.g. button down + up) will be spread over multiple frames, improving interactions with low framerates.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableInputQueueTricklingSomeTypesOfEventsSubmitted);
             ImGui::Checkbox("io.MouseDrawCursor", &io.MouseDrawCursor);
-            ImGui::SameLine(); HelpMarker("Instruct Dear ImGui to render a mouse cursor itself. Note that a mouse cursor rendered via your application GPU rendering path will feel more laggy than hardware cursor, but will be more in sync with your other visuals.\n\nSome desktop applications may use both kinds of cursors (e.g. enable software cursor only when resizing/dragging something).");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::InstructDearImGuiToRenderAMouseCursorItself);
 
             ImGui::SeparatorText("Keyboard/Gamepad Navigation");
             ImGui::Checkbox("io.ConfigNavSwapGamepadButtons", &io.ConfigNavSwapGamepadButtons);
             ImGui::Checkbox("io.ConfigNavMoveSetMousePos", &io.ConfigNavMoveSetMousePos);
-            ImGui::SameLine(); HelpMarker("Directional/tabbing navigation teleports the mouse cursor. May be useful on TV/console systems where moving a virtual mouse is difficult");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DirectionalTabbingNavigationTeleportsTheMouseCursorMayBe);
             ImGui::Checkbox("io.ConfigNavCaptureKeyboard", &io.ConfigNavCaptureKeyboard);
             ImGui::Checkbox("io.ConfigNavEscapeClearFocusItem", &io.ConfigNavEscapeClearFocusItem);
-            ImGui::SameLine(); HelpMarker("Pressing Escape clears focused item.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::PressingEscapeClearsFocusedItem);
             ImGui::Checkbox("io.ConfigNavEscapeClearFocusWindow", &io.ConfigNavEscapeClearFocusWindow);
-            ImGui::SameLine(); HelpMarker("Pressing Escape clears focused window.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::PressingEscapeClearsFocusedWindow);
             ImGui::Checkbox("io.ConfigNavCursorVisibleAuto", &io.ConfigNavCursorVisibleAuto);
-            ImGui::SameLine(); HelpMarker("Using directional navigation key makes the cursor visible. Mouse click hides the cursor.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::UsingDirectionalNavigationKeyMakesTheCursorVisibleMouse);
             ImGui::Checkbox("io.ConfigNavCursorVisibleAlways", &io.ConfigNavCursorVisibleAlways);
-            ImGui::SameLine(); HelpMarker("Navigation cursor is always visible.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::NavigationCursorIsAlwaysVisible);
 
             ImGui::SeparatorText("Docking");
             ImGui::CheckboxFlags("io.ConfigFlags: DockingEnable", &io.ConfigFlags, ImGuiConfigFlags_DockingEnable);
             ImGui::SameLine();
             if (io.ConfigDockingWithShift)
-                HelpMarker("Drag from window title bar or their tab to dock/undock. Hold SHIFT to enable docking.\n\nDrag from window menu button (upper-left button) to undock an entire node (all windows).");
+                HelpMarker(SvImGui::Tooltips::Demo::DragFromWindowTitleBarOrTheirTabTo);
             else
-                HelpMarker("Drag from window title bar or their tab to dock/undock. Hold SHIFT to disable docking.\n\nDrag from window menu button (upper-left button) to undock an entire node (all windows).");
+                HelpMarker(SvImGui::Tooltips::Demo::DragFromWindowTitleBarOrTheirTabTo2);
             if (io.ConfigFlags & ImGuiConfigFlags_DockingEnable)
             {
                 ImGui::Indent();
                 ImGui::Checkbox("io.ConfigDockingNoSplit", &io.ConfigDockingNoSplit);
-                ImGui::SameLine(); HelpMarker("Simplified docking mode: disable window splitting, so docking is limited to merging multiple windows together into tab-bars.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SimplifiedDockingModeDisableWindowSplittingSoDockingIs);
                 ImGui::Checkbox("io.ConfigDockingNoDockingOver", &io.ConfigDockingNoDockingOver);
-                ImGui::SameLine(); HelpMarker("Simplified docking mode: disable window merging into a same tab-bar, so docking is limited to splitting windows.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SimplifiedDockingModeDisableWindowMergingIntoASame);
                 ImGui::Checkbox("io.ConfigDockingWithShift", &io.ConfigDockingWithShift);
-                ImGui::SameLine(); HelpMarker("Enable docking when holding Shift only (allow to drop in wider space, reduce visual noise)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableDockingWhenHoldingShiftOnlyAllowToDrop);
                 ImGui::Checkbox("io.ConfigDockingAlwaysTabBar", &io.ConfigDockingAlwaysTabBar);
-                ImGui::SameLine(); HelpMarker("Create a docking node and tab-bar on single floating windows.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::CreateADockingNodeAndTabBarOnSingle);
                 ImGui::Checkbox("io.ConfigDockingTransparentPayload", &io.ConfigDockingTransparentPayload);
-                ImGui::SameLine(); HelpMarker("Make window or viewport transparent when docking and only display docking boxes on the target viewport. Useful if rendering of multiple viewport cannot be synced. Best used with ConfigViewportsNoAutoMerge.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MakeWindowOrViewportTransparentWhenDockingAndOnly);
                 ImGui::Unindent();
             }
 
             ImGui::SeparatorText("Multi-viewports");
             ImGui::CheckboxFlags("io.ConfigFlags: ViewportsEnable", &io.ConfigFlags, ImGuiConfigFlags_ViewportsEnable);
-            ImGui::SameLine(); HelpMarker("[beta] Enable beta multi-viewports support. See ImGuiPlatformIO for details.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::BetaEnableBetaMultiViewportsSupportSeeImGuiPlatformIOFor);
             if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
             {
                 ImGui::Indent();
                 ImGui::Checkbox("io.ConfigViewportsNoAutoMerge", &io.ConfigViewportsNoAutoMerge);
-                ImGui::SameLine(); HelpMarker("Set to make all floating imgui windows always create their own viewport. Otherwise, they are merged into the main host viewports when overlapping it.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SetToMakeAllFloatingImguiWindowsAlwaysCreate);
                 ImGui::Checkbox("io.ConfigViewportsNoTaskBarIcon", &io.ConfigViewportsNoTaskBarIcon);
-                ImGui::SameLine(); HelpMarker("(note: some platform backends may not reflect a change of this value for existing viewports, and may need the viewport to be recreated)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::NoteSomePlatformBackendsMayNotReflectAChange);
                 ImGui::Checkbox("io.ConfigViewportsNoDecoration", &io.ConfigViewportsNoDecoration);
-                ImGui::SameLine(); HelpMarker("(note: some platform backends may not reflect a change of this value for existing viewports, and may need the viewport to be recreated)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::NoteSomePlatformBackendsMayNotReflectAChange);
                 ImGui::Checkbox("io.ConfigViewportsNoDefaultParent", &io.ConfigViewportsNoDefaultParent);
-                ImGui::SameLine(); HelpMarker("(note: some platform backends may not reflect a change of this value for existing viewports, and may need the viewport to be recreated)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::NoteSomePlatformBackendsMayNotReflectAChange);
                 ImGui::Checkbox("io.ConfigViewportsPlatformFocusSetsImGuiFocus", &io.ConfigViewportsPlatformFocusSetsImGuiFocus);
-                ImGui::SameLine(); HelpMarker("When a platform window is focused (e.g. using Alt+Tab, clicking Platform Title Bar), apply corresponding focus on imgui windows (may clear focus/active id from imgui windows location in other platform windows). In principle this is better enabled but we provide an opt-out, because some Linux window managers tend to eagerly focus windows (e.g. on mouse hover, or even a simple window pos/size change).");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenAPlatformWindowIsFocusedEGUsing);
                 ImGui::Unindent();
             }
 
@@ -588,22 +589,22 @@ void ImGui::ShowDemoWindow(bool* p_open)
 
             ImGui::SeparatorText("Windows");
             ImGui::Checkbox("io.ConfigWindowsResizeFromEdges", &io.ConfigWindowsResizeFromEdges);
-            ImGui::SameLine(); HelpMarker("Enable resizing of windows from their edges and from the lower-left corner.\nThis requires ImGuiBackendFlags_HasMouseCursors for better mouse cursor feedback.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableResizingOfWindowsFromTheirEdgesAndFrom);
             ImGui::Checkbox("io.ConfigWindowsMoveFromTitleBarOnly", &io.ConfigWindowsMoveFromTitleBarOnly);
             ImGui::Checkbox("io.ConfigWindowsCopyContentsWithCtrlC", &io.ConfigWindowsCopyContentsWithCtrlC); // [EXPERIMENTAL]
-            ImGui::SameLine(); HelpMarker("*EXPERIMENTAL* Ctrl+C copy the contents of focused window into the clipboard.\n\nExperimental because:\n- (1) has known issues with nested Begin/End pairs.\n- (2) text output quality varies.\n- (3) text output is in submission order rather than spatial order.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EXPERIMENTALCtrlCCopyTheContentsOfFocusedWindow);
             ImGui::Checkbox("io.ConfigScrollbarScrollByPage", &io.ConfigScrollbarScrollByPage);
-            ImGui::SameLine(); HelpMarker("Enable scrolling page by page when clicking outside the scrollbar grab.\nWhen disabled, always scroll to clicked location.\nWhen enabled, Shift+Click scrolls to clicked location.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableScrollingPageByPageWhenClickingOutsideThe);
 
             ImGui::SeparatorText("Widgets");
             ImGui::Checkbox("io.ConfigInputTextCursorBlink", &io.ConfigInputTextCursorBlink);
-            ImGui::SameLine(); HelpMarker("Enable blinking cursor (optional as some users consider it to be distracting).");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableBlinkingCursorOptionalAsSomeUsersConsiderIt);
             ImGui::Checkbox("io.ConfigInputTextEnterKeepActive", &io.ConfigInputTextEnterKeepActive);
-            ImGui::SameLine(); HelpMarker("Pressing Enter will reactivate item and select all text (single-line only).");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::PressingEnterWillReactivateItemAndSelectAllText);
             ImGui::Checkbox("io.ConfigDragClickToInputText", &io.ConfigDragClickToInputText);
-            ImGui::SameLine(); HelpMarker("Enable turning DragXXX widgets into text input with a simple mouse click-release (without moving).");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableTurningDragXXXWidgetsIntoTextInputWithA);
             ImGui::Checkbox("io.ConfigMacOSXBehaviors", &io.ConfigMacOSXBehaviors);
-            ImGui::SameLine(); HelpMarker("Swap Cmd<>Ctrl keys, enable various MacOS style behaviors.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SwapCmdCtrlKeysEnableVariousMacOSStyleBehaviors);
             ImGui::Text("Also see Style->Rendering for rendering options.");
 
             ImGui::SeparatorText("Settings");
@@ -614,12 +615,7 @@ void ImGui::ShowDemoWindow(bool* p_open)
 
             ImGui::Checkbox("io.ConfigErrorRecovery", &io.ConfigErrorRecovery);
             ImGui::SameLine(); HelpMarker(
-                "Options to configure how we handle recoverable errors.\n"
-                "- Error recovery is not perfect nor guaranteed! It is a feature to ease development.\n"
-                "- You not are not supposed to rely on it in the course of a normal application run.\n"
-                "- Possible usage: facilitate recovery from errors triggered from a scripting language or after specific exceptions handlers.\n"
-                "- Always ensure that on programmers seat you have at minimum Asserts or Tooltips enabled when making direct imgui API call! "
-                "Otherwise it would severely hinder your ability to catch and correct mistakes!");
+                SvImGui::Tooltips::Demo::OptionsToConfigureHowWeHandleRecoverableErrorsError);
             ImGui::Checkbox("io.ConfigErrorRecoveryEnableAssert", &io.ConfigErrorRecoveryEnableAssert);
             ImGui::Checkbox("io.ConfigErrorRecoveryEnableDebugLog", &io.ConfigErrorRecoveryEnableDebugLog);
             ImGui::Checkbox("io.ConfigErrorRecoveryEnableTooltip", &io.ConfigErrorRecoveryEnableTooltip);
@@ -629,21 +625,21 @@ void ImGui::ShowDemoWindow(bool* p_open)
             // Also read: https://github.com/ocornut/imgui/wiki/Debug-Tools
             ImGui::SeparatorText("Debug");
             ImGui::Checkbox("io.ConfigDebugIsDebuggerPresent", &io.ConfigDebugIsDebuggerPresent);
-            ImGui::SameLine(); HelpMarker("Enable various tools calling IM_DEBUG_BREAK().\n\nRequires a debugger being attached, otherwise IM_DEBUG_BREAK() options will appear to crash your application.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableVariousToolsCallingIMDEBUGBREAKRequiresA);
             ImGui::Checkbox("io.ConfigDebugHighlightIdConflicts", &io.ConfigDebugHighlightIdConflicts);
-            ImGui::SameLine(); HelpMarker("Highlight and show an error message when multiple items have conflicting identifiers.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::HighlightAndShowAnErrorMessageWhenMultipleItems);
             ImGui::BeginDisabled();
             ImGui::Checkbox("io.ConfigDebugBeginReturnValueOnce", &io.ConfigDebugBeginReturnValueOnce);
             ImGui::EndDisabled();
-            ImGui::SameLine(); HelpMarker("First calls to Begin()/BeginChild() will return false.\n\nTHIS OPTION IS DISABLED because it needs to be set at application boot-time to make sense. Showing the disabled option is a way to make this feature easier to discover.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::FirstCallsToBeginBeginChildWillReturnFalseTHIS);
             ImGui::Checkbox("io.ConfigDebugBeginReturnValueLoop", &io.ConfigDebugBeginReturnValueLoop);
-            ImGui::SameLine(); HelpMarker("Some calls to Begin()/BeginChild() will return false.\n\nWill cycle through window depths then repeat. Windows should be flickering while running.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SomeCallsToBeginBeginChildWillReturnFalseWill);
             ImGui::Checkbox("io.ConfigDebugIgnoreFocusLoss", &io.ConfigDebugIgnoreFocusLoss);
-            ImGui::SameLine(); HelpMarker("Option to deactivate io.AddFocusEvent(false) handling. May facilitate interactions with a debugger when focus loss leads to clearing inputs data.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OptionToDeactivateIoAddFocusEventFalseHandlingMayFacilitate);
             ImGui::Checkbox("io.ConfigDebugDrawListDefaultsToStrokeLegacy", &io.ConfigDebugDrawListDefaultsToStrokeLegacy);
-            ImGui::SameLine(); HelpMarker("Option to default all ImDrawList to ImDrawFlags_StrokeLegacy mode, mimicking pre-1.93.0 rendering.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OptionToDefaultAllImDrawListToImDrawFlagsStrokeLegacyMode);
             ImGui::Checkbox("io.ConfigDebugIniSettings", &io.ConfigDebugIniSettings);
-            ImGui::SameLine(); HelpMarker("Option to save .ini data with extra comments (particularly helpful for Docking, but makes saving slower).");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OptionToSaveIniDataWithExtraCommentsParticularly);
 
             ImGui::TreePop();
             ImGui::Spacing();
@@ -653,8 +649,7 @@ void ImGui::ShowDemoWindow(bool* p_open)
         {
             IMGUI_DEMO_MARKER("Configuration/Backend Flags");
             HelpMarker(
-                "Those flags are set by the backends (imgui_impl_xxx files) to specify their capabilities.\n"
-                "Here we expose them as read-only fields to avoid breaking interactions with your backend.");
+                SvImGui::Tooltips::Demo::ThoseFlagsAreSetByTheBackendsImguiImpl);
 
             // Make a local copy to avoid modifying actual backend flags.
             // FIXME: Maybe we need a BeginReadonly() equivalent to keep label bright?
@@ -679,7 +674,7 @@ void ImGui::ShowDemoWindow(bool* p_open)
             IMGUI_DEMO_MARKER("Configuration/Style, Fonts");
             ImGui::Checkbox("Style Editor", &demo_data.ShowStyleEditor);
             ImGui::SameLine();
-            HelpMarker("The same contents can be accessed in 'Tools->Style Editor' or by calling the ShowStyleEditor() function.");
+            HelpMarker(SvImGui::Tooltips::Demo::TheSameContentsCanBeAccessedInToolsStyle);
             ImGui::TreePop();
             ImGui::Spacing();
         }
@@ -688,12 +683,10 @@ void ImGui::ShowDemoWindow(bool* p_open)
         {
             IMGUI_DEMO_MARKER("Configuration/Capture, Logging");
             HelpMarker(
-                "The logging API redirects all text output so you can easily capture the content of "
-                "a window or a block. Tree nodes can be automatically expanded.\n"
-                "Try opening any of the contents below in this window and then click one of the \"Log To\" button.");
+                SvImGui::Tooltips::Demo::TheLoggingAPIRedirectsAllTextOutputSoYou);
             ImGui::LogButtons();
 
-            HelpMarker("You can also call ImGui::LogText() to output directly to the log without a visual output.");
+            HelpMarker(SvImGui::Tooltips::Demo::YouCanAlsoCallImGuiLogTextToOutputDirectly);
             if (ImGui::Button("Copy \"Hello, world!\" to clipboard"))
             {
                 ImGui::LogToClipboard();
@@ -803,7 +796,7 @@ static void DemoWindowMenuBar(ImGuiDemoWindowData* demo_data)
             if (ImGui::MenuItem("Item Picker", NULL, false, has_debug_tools))// && is_debugger_present))
                 ImGui::DebugStartItemPicker();
             if (!is_debugger_present)
-                ImGui::SetItemTooltip("Requires io.ConfigDebugIsDebuggerPresent=true to be set.\n\nWe otherwise disable some extra features to avoid casual users crashing the application.");
+                ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::RequiresIoConfigDebugIsDebuggerPresentTrueToBeSetWeOtherwise);
             ImGui::MenuItem("Style Editor", NULL, &demo_data->ShowStyleEditor);
             ImGui::MenuItem("About Dear ImGui", NULL, &demo_data->ShowAbout);
 
@@ -1062,7 +1055,7 @@ static void DemoWindowWidgetsBasic()
         ImGui::Text("%d", counter);
 
         ImGui::Button("Tooltip");
-        ImGui::SetItemTooltip("I am a tooltip");
+        ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::IAmATooltip);
 
         ImGui::LabelText("label", "Value");
 
@@ -1076,17 +1069,7 @@ static void DemoWindowWidgetsBasic()
             static char str0[128] = "Hello, world!";
             ImGui::InputText("input text", str0, IM_COUNTOF(str0));
             ImGui::SameLine(); HelpMarker(
-                "USER:\n"
-                "Hold Shift or use mouse to select text.\n"
-                "Ctrl+Left/Right to word jump.\n"
-                "Ctrl+A or Double-Click to select all.\n"
-                "Ctrl+X,Ctrl+C,Ctrl+V for clipboard.\n"
-                "Ctrl+Z to undo, Ctrl+Y/Ctrl+Shift+Z to redo.\n"
-                "Escape to revert.\n\n"
-                "PROGRAMMER:\n"
-                "You can use the ImGuiInputTextFlags_CallbackResize facility if you need to wire InputText() "
-                "to a dynamic string type. See misc/cpp/imgui_stdlib.h for an example (this is not demonstrated "
-                "in imgui_demo.cpp).");
+                SvImGui::Tooltips::Demo::USERHoldShiftOrUseMouseToSelectText);
 
             static char str1[128] = "";
             ImGui::InputTextWithHint("input text (w/ hint)", "enter text here", str1, IM_COUNTOF(str1));
@@ -1104,8 +1087,7 @@ static void DemoWindowWidgetsBasic()
             static float f1 = 1.e10f;
             ImGui::InputFloat("input scientific", &f1, 0.0f, 0.0f, "%e");
             ImGui::SameLine(); HelpMarker(
-                "You can input value using the scientific notation,\n"
-                "  e.g. \"1e+8\" becomes \"100000000\".");
+                SvImGui::Tooltips::Demo::YouCanInputValueUsingTheScientificNotationE);
 
             static float vec4a[4] = { 0.10f, 0.20f, 0.30f, 0.44f };
             ImGui::InputFloat3("input float3", vec4a);
@@ -1118,9 +1100,7 @@ static void DemoWindowWidgetsBasic()
             static int i1 = 50, i2 = 42, i3 = 128;
             ImGui::DragInt("drag int", &i1, 1);
             ImGui::SameLine(); HelpMarker(
-                "Click and drag to edit value.\n"
-                "Hold Shift/Alt for faster/slower edit.\n"
-                "Double-Click or Ctrl+Click to input value.");
+                SvImGui::Tooltips::Demo::ClickAndDragToEditValueHoldShiftAlt);
             ImGui::DragInt("drag int 0..100", &i2, 1, 0, 100, "%d%%", ImGuiSliderFlags_AlwaysClamp);
             ImGui::DragInt("drag int wrap 100..200", &i3, 1, 100, 200, "%d", ImGuiSliderFlags_WrapAround);
 
@@ -1136,7 +1116,7 @@ static void DemoWindowWidgetsBasic()
             IMGUI_DEMO_MARKER("Widgets/Basic/SliderInt, SliderFloat");
             static int i1 = 0;
             ImGui::SliderInt("slider int", &i1, -1, 3);
-            ImGui::SameLine(); HelpMarker("Ctrl+Click to input value.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::CtrlClickToInputValue);
 
             static float f1 = 0.123f, f2 = 0.0f;
             ImGui::SliderFloat("slider float", &f1, 0.0f, 1.0f, "ratio = %.3f");
@@ -1155,7 +1135,7 @@ static void DemoWindowWidgetsBasic()
             const char* elems_names[Element_COUNT] = { "Fire", "Earth", "Air", "Water" };
             const char* elem_name = (elem >= 0 && elem < Element_COUNT) ? elems_names[elem] : "Unknown";
             ImGui::SliderInt("slider enum", &elem, 0, Element_COUNT - 1, elem_name); // Use ImGuiSliderFlags_NoInput flag to disable Ctrl+Click here.
-            ImGui::SameLine(); HelpMarker("Using the format string parameter to display a name instead of the underlying integer.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::UsingTheFormatStringParameterToDisplayAName);
         }
 
         ImGui::SeparatorText("Selectors/Pickers");
@@ -1166,10 +1146,7 @@ static void DemoWindowWidgetsBasic()
             static float col2[4] = { 0.4f, 0.7f, 0.0f, 0.5f };
             ImGui::ColorEdit3("color 1", col1);
             ImGui::SameLine(); HelpMarker(
-                "Click on the color square to open a color picker.\n"
-                "Click and hold to use drag and drop.\n"
-                "Right-Click on the color square to show options.\n"
-                "Ctrl+Click on individual component to input value.\n");
+                SvImGui::Tooltips::Demo::ClickOnTheColorSquareToOpenAColor);
 
             ImGui::ColorEdit4("color 2", col2);
         }
@@ -1182,8 +1159,7 @@ static void DemoWindowWidgetsBasic()
             static int item_current = 0;
             ImGui::Combo("combo", &item_current, items, IM_COUNTOF(items));
             ImGui::SameLine(); HelpMarker(
-                "Using the simplified one-liner Combo API here.\n"
-                "Refer to the \"Combo\" section below for an explanation of how to use the more flexible and general BeginCombo/EndCombo API.");
+                SvImGui::Tooltips::Demo::UsingTheSimplifiedOneLinerComboAPIHereRefer);
         }
 
         {
@@ -1194,8 +1170,7 @@ static void DemoWindowWidgetsBasic()
             static int item_current = 1;
             ImGui::ListBox("listbox", &item_current, items, IM_COUNTOF(items), 4);
             ImGui::SameLine(); HelpMarker(
-                "Using the simplified one-liner ListBox API here.\n"
-                "Refer to the \"List boxes\" section below for an explanation of how to use the more flexible and general BeginListBox/EndListBox API.");
+                SvImGui::Tooltips::Demo::UsingTheSimplifiedOneLinerListBoxAPIHereRefer);
         }
 
         // Testing ImGuiOnceUponAFrame helper.
@@ -1278,17 +1253,16 @@ static void DemoWindowWidgetsColorAndPickers()
         ImGui::CheckboxFlags("ImGuiColorEditFlags_AlphaOpaque", &base_flags, ImGuiColorEditFlags_AlphaOpaque);
         ImGui::CheckboxFlags("ImGuiColorEditFlags_AlphaNoBg", &base_flags, ImGuiColorEditFlags_AlphaNoBg);
         ImGui::CheckboxFlags("ImGuiColorEditFlags_AlphaPreviewHalf", &base_flags, ImGuiColorEditFlags_AlphaPreviewHalf);
-        ImGui::CheckboxFlags("ImGuiColorEditFlags_NoOptions", &base_flags, ImGuiColorEditFlags_NoOptions); ImGui::SameLine(); HelpMarker("Right-click on the individual color widget to show options.");
+        ImGui::CheckboxFlags("ImGuiColorEditFlags_NoOptions", &base_flags, ImGuiColorEditFlags_NoOptions); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::RightClickOnTheIndividualColorWidgetToShow);
         ImGui::CheckboxFlags("ImGuiColorEditFlags_NoDragDrop", &base_flags, ImGuiColorEditFlags_NoDragDrop);
         ImGui::CheckboxFlags("ImGuiColorEditFlags_NoColorMarkers", &base_flags, ImGuiColorEditFlags_NoColorMarkers);
-        ImGui::CheckboxFlags("ImGuiColorEditFlags_HDR", &base_flags, ImGuiColorEditFlags_HDR); ImGui::SameLine(); HelpMarker("Currently all this does is to lift the 0..1 limits on dragging widgets.");
+        ImGui::CheckboxFlags("ImGuiColorEditFlags_HDR", &base_flags, ImGuiColorEditFlags_HDR); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::CurrentlyAllThisDoesIsToLiftThe0);
 
         IMGUI_DEMO_MARKER("Widgets/Color/ColorEdit");
         ImGui::SeparatorText("Inline color editor");
         ImGui::Text("Color widget:");
         ImGui::SameLine(); HelpMarker(
-            "Click on the color square to open a color picker.\n"
-            "Ctrl+Click on individual component to input value.\n");
+            SvImGui::Tooltips::Demo::ClickOnTheColorSquareToOpenAColor2);
         ImGui::ColorEdit3("MyColor##1", (float*)&color, base_flags);
 
         IMGUI_DEMO_MARKER("Widgets/Color/ColorEdit (HSV, with Alpha)");
@@ -1302,9 +1276,7 @@ static void DemoWindowWidgetsColorAndPickers()
         IMGUI_DEMO_MARKER("Widgets/Color/ColorButton (with Picker)");
         ImGui::Text("Color button with Picker:");
         ImGui::SameLine(); HelpMarker(
-            "With the ImGuiColorEditFlags_NoInputs flag you can hide all the slider/text inputs.\n"
-            "With the ImGuiColorEditFlags_NoLabel flag you can pass a non-empty label which will only "
-            "be used for the tooltip and picker popup.");
+            SvImGui::Tooltips::Demo::WithTheImGuiColorEditFlagsNoInputsFlagYouCanHideAll);
         ImGui::ColorEdit4("MyColor##3", (float*)&color, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | base_flags);
 
         IMGUI_DEMO_MARKER("Widgets/Color/ColorButton (with custom Picker popup)");
@@ -1410,13 +1382,11 @@ static void DemoWindowWidgetsColorAndPickers()
         ImGui::CheckboxFlags("ImGuiColorEditFlags_PickerNoRotate", &color_picker_flags, ImGuiColorEditFlags_PickerNoRotate);
 
         ImGui::Combo("Picker Mode", &picker_mode, "Auto/Current\0ImGuiColorEditFlags_PickerHueBar\0ImGuiColorEditFlags_PickerHueWheel\0");
-        ImGui::SameLine(); HelpMarker("When not specified explicitly, user can right-click the picker to change mode.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenNotSpecifiedExplicitlyUserCanRightClickThe);
 
         ImGui::Combo("Display Mode", &display_mode, "Auto/Current\0ImGuiColorEditFlags_NoInputs\0ImGuiColorEditFlags_DisplayRGB\0ImGuiColorEditFlags_DisplayHSV\0ImGuiColorEditFlags_DisplayHex\0");
         ImGui::SameLine(); HelpMarker(
-            "ColorEdit defaults to displaying RGB inputs if you don't specify a display mode, "
-            "but the user can change it with a right-click on those inputs.\n\nColorPicker defaults to displaying RGB+HSV+Hex "
-            "if you don't specify a display mode.\n\nYou can change the defaults using io.ConfigColorEditFlags.");
+            SvImGui::Tooltips::Demo::ColorEditDefaultsToDisplayingRGBInputsIfYouDon);
 
         ImGuiColorEditFlags flags = base_flags | color_picker_flags;
         if (picker_mode == 1)  flags |= ImGuiColorEditFlags_PickerHueBar;
@@ -1429,10 +1399,7 @@ static void DemoWindowWidgetsColorAndPickers()
 
         ImGui::Text("Set defaults in code:");
         ImGui::SameLine(); HelpMarker(
-            "io.ConfigColorEditFlags is designed to allow you to set boot-time default.\n"
-            "We don't have Push/Pop functions because you can force options on a per-widget basis if needed, "
-            "and the user can change non-forced ones with the options menu.\nWe don't have a getter to avoid "
-            "encouraging you to persistently save values that aren't forward-compatible.");
+            SvImGui::Tooltips::Demo::IoConfigColorEditFlagsIsDesignedToAllowYouToSet);
         if (ImGui::Button("Overwrite default: Uint8 + HSV + Hue Bar"))
             ImGui::GetIO().ConfigColorEditFlags = ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_DisplayHSV | ImGuiColorEditFlags_PickerHueBar;
         if (ImGui::Button("Overwrite default: Float + HDR + Hue Wheel"))
@@ -1454,9 +1421,7 @@ static void DemoWindowWidgetsColorAndPickers()
         ImGui::Spacing();
         ImGui::Text("HSV encoded colors");
         ImGui::SameLine(); HelpMarker(
-            "By default, colors are given to ColorEdit and ColorPicker in RGB, but ImGuiColorEditFlags_InputHSV "
-            "allows you to store colors as HSV and pass them to ColorEdit and ColorPicker as HSV. This comes with the "
-            "added benefit that you can manipulate hue values with the picker even when saturation or value are zero.");
+            SvImGui::Tooltips::Demo::ByDefaultColorsAreGivenToColorEditAndColorPicker);
         ImGui::Text("Color widget with InputHSV:");
         ImGui::ColorEdit4("HSV shown as RGB##1", (float*)&color_hsv, ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_InputHSV | ImGuiColorEditFlags_Float);
         ImGui::ColorEdit4("HSV shown as HSV##1", (float*)&color_hsv, ImGuiColorEditFlags_DisplayHSV | ImGuiColorEditFlags_InputHSV | ImGuiColorEditFlags_Float);
@@ -1479,7 +1444,7 @@ static void DemoWindowWidgetsComboBoxes()
         // Expose flags as checkbox for the demo
         static ImGuiComboFlags flags = 0;
         ImGui::CheckboxFlags("ImGuiComboFlags_PopupAlignLeft", &flags, ImGuiComboFlags_PopupAlignLeft);
-        ImGui::SameLine(); HelpMarker("Only makes a difference if the popup is larger than the combo");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OnlyMakesADifferenceIfThePopupIsLarger);
         if (ImGui::CheckboxFlags("ImGuiComboFlags_NoArrowButton", &flags, ImGuiComboFlags_NoArrowButton))
             flags &= ~ImGuiComboFlags_NoPreview;     // Clear incompatible flags
         if (ImGui::CheckboxFlags("ImGuiComboFlags_NoPreview", &flags, ImGuiComboFlags_NoPreview))
@@ -1544,7 +1509,7 @@ static void DemoWindowWidgetsComboBoxes()
 
         ImGui::Spacing();
         ImGui::SeparatorText("One-liner variants");
-        HelpMarker("The Combo() function is not greatly useful apart from cases were you want to embed all options in a single strings.\nFlags above don't apply to this section.");
+        HelpMarker(SvImGui::Tooltips::Demo::TheComboFunctionIsNotGreatlyUsefulApartFrom);
 
         // Simplified one-liner Combo() API, using values packed in a single constant string
         // This is a convenience for when the selection set is small and known at compile-time.
@@ -1624,8 +1589,7 @@ static void DemoWindowWidgetsDataTypes()
         ImGui::SeparatorText("Drags");
         ImGui::Checkbox("Clamp integers to 0..50", &drag_clamp);
         ImGui::SameLine(); HelpMarker(
-            "As with every widget in dear imgui, we never modify values unless there is a user interaction.\n"
-            "You can override the clamping limits by using Ctrl+Click to input a value.");
+            SvImGui::Tooltips::Demo::AsWithEveryWidgetInDearImguiWeNever);
         ImGui::DragScalar("drag s8",        ImGuiDataType_S8,     &s8_v,  drag_speed, drag_clamp ? &s8_zero  : NULL, drag_clamp ? &s8_fifty  : NULL);
         ImGui::DragScalar("drag u8",        ImGuiDataType_U8,     &u8_v,  drag_speed, drag_clamp ? &u8_zero  : NULL, drag_clamp ? &u8_fifty  : NULL, "%u ms");
         ImGui::DragScalar("drag s16",       ImGuiDataType_S16,    &s16_v, drag_speed, drag_clamp ? &s16_zero : NULL, drag_clamp ? &s16_fifty : NULL);
@@ -1709,7 +1673,7 @@ static void DemoWindowWidgetsDisableBlocks(ImGuiDemoWindowData* demo_data)
     {
         IMGUI_DEMO_MARKER("Widgets/Disable Blocks");
         ImGui::Checkbox("Disable entire section above", &demo_data->DisableSections);
-        ImGui::SameLine(); HelpMarker("Demonstrate using BeginDisabled()/EndDisabled() across other sections.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DemonstrateUsingBeginDisabledEndDisabledAcrossOtherSections);
         ImGui::TreePop();
     }
 }
@@ -1730,7 +1694,7 @@ static void DemoWindowWidgetsDragAndDrop()
             // They are using standardized payload strings IMGUI_PAYLOAD_TYPE_COLOR_3F and IMGUI_PAYLOAD_TYPE_COLOR_4F
             // to allow your own widgets to use colors in their drag and drop interaction.
             // Also see 'Demo->Widgets->Color/Picker Widgets->Palette' demo.
-            HelpMarker("You can drag from the color squares.");
+            HelpMarker(SvImGui::Tooltips::Demo::YouCanDragFromTheColorSquares);
             static float col1[3] = { 1.0f, 0.0f, 0.2f };
             static float col2[4] = { 0.4f, 0.7f, 0.0f, 0.5f };
             ImGui::ColorEdit3("color 1", col1);
@@ -1773,9 +1737,9 @@ static void DemoWindowWidgetsDragAndDrop()
 
                     // Display preview (could be anything, e.g. when dragging an image we could decide to display
                     // the filename and a small preview of the image, etc.)
-                    if (mode == Mode_Copy) { ImGui::Text("Copy %s", names[n]); }
-                    if (mode == Mode_Move) { ImGui::Text("Move %s", names[n]); }
-                    if (mode == Mode_Swap) { ImGui::Text("Swap %s", names[n]); }
+                    if (mode == Mode_Copy) { ImGui::Text(SvImGui::Tooltips::Demo::Copy, names[n]); }
+                    if (mode == Mode_Move) { ImGui::Text(SvImGui::Tooltips::Demo::Move, names[n]); }
+                    if (mode == Mode_Swap) { ImGui::Text(SvImGui::Tooltips::Demo::Swap, names[n]); }
                     ImGui::EndDragDropSource();
                 }
                 if (ImGui::BeginDragDropTarget())
@@ -1817,8 +1781,7 @@ static void DemoWindowWidgetsDragAndDrop()
 
             // Simple reordering
             HelpMarker(
-                "We don't use the drag and drop api at all here! "
-                "Instead we query when the item is held but not hovered, and order items accordingly.");
+                SvImGui::Tooltips::Demo::WeDonTUseTheDragAndDropApi);
             static const char* item_names[] = { "Item One", "Item Two", "Item Three", "Item Four", "Item Five" };
             for (int n = 0; n < IM_COUNTOF(item_names); n++)
             {
@@ -1855,7 +1818,7 @@ static void DemoWindowWidgetsDragAndDrop()
                     {
                         IM_UNUSED(payload);
                         ImGui::SetMouseCursor(ImGuiMouseCursor_NotAllowed);
-                        ImGui::SetTooltip("Cannot drop here!");
+                        ImGui::SetTooltip(SvImGui::Tooltips::Demo::CannotDropHere);
                     }
                     ImGui::EndDragDropTarget();
                 }
@@ -1886,19 +1849,19 @@ static void DemoWindowWidgetsDragsAndSliders()
         static ImGuiSliderFlags flags = ImGuiSliderFlags_None;
         ImGui::CheckboxFlags("ImGuiSliderFlags_AlwaysClamp", &flags, ImGuiSliderFlags_AlwaysClamp);
         ImGui::CheckboxFlags("ImGuiSliderFlags_ClampOnInput", &flags, ImGuiSliderFlags_ClampOnInput);
-        ImGui::SameLine(); HelpMarker("Clamp value to min/max bounds when input manually with Ctrl+Click. By default Ctrl+Click allows going out of bounds.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ClampValueToMinMaxBoundsWhenInputManually);
         ImGui::CheckboxFlags("ImGuiSliderFlags_ClampZeroRange", &flags, ImGuiSliderFlags_ClampZeroRange);
-        ImGui::SameLine(); HelpMarker("Clamp even if min==max==0.0f. Otherwise DragXXX functions don't clamp.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ClampEvenIfMinMax00fOtherwiseDragXXX);
         ImGui::CheckboxFlags("ImGuiSliderFlags_Logarithmic", &flags, ImGuiSliderFlags_Logarithmic);
-        ImGui::SameLine(); HelpMarker("Enable logarithmic editing (more precision for small values).");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableLogarithmicEditingMorePrecisionForSmallValues);
         ImGui::CheckboxFlags("ImGuiSliderFlags_NoRoundToFormat", &flags, ImGuiSliderFlags_NoRoundToFormat);
-        ImGui::SameLine(); HelpMarker("Disable rounding underlying value to match precision of the format string (e.g. %.3f values are rounded to those 3 digits).");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableRoundingUnderlyingValueToMatchPrecisionOfThe);
         ImGui::CheckboxFlags("ImGuiSliderFlags_NoInput", &flags, ImGuiSliderFlags_NoInput);
-        ImGui::SameLine(); HelpMarker("Disable Ctrl+Click or Enter key allowing to input text directly into the widget.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableCtrlClickOrEnterKeyAllowingToInput);
         ImGui::CheckboxFlags("ImGuiSliderFlags_NoSpeedTweaks", &flags, ImGuiSliderFlags_NoSpeedTweaks);
-        ImGui::SameLine(); HelpMarker("Disable keyboard modifiers altering tweak speed. Useful if you want to alter tweak speed yourself based on your own logic.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableKeyboardModifiersAlteringTweakSpeedUsefulIfYou);
         ImGui::CheckboxFlags("ImGuiSliderFlags_WrapAround", &flags, ImGuiSliderFlags_WrapAround);
-        ImGui::SameLine(); HelpMarker("Enable wrapping around from max to min and from min to max (only supported by DragXXX() functions)");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableWrappingAroundFromMaxToMinAndFrom);
         ImGui::CheckboxFlags("ImGuiSliderFlags_ColorMarkers", &flags, ImGuiSliderFlags_ColorMarkers);
 
         // Drags
@@ -2069,7 +2032,7 @@ static void DemoWindowWidgetsListBoxes()
             }
             ImGui::EndListBox();
         }
-        ImGui::SameLine(); HelpMarker("Here we are sharing selection state between both boxes.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::HereWeAreSharingSelectionStateBetweenBothBoxes);
 
         // Custom size: use all width, 5 items tall
         ImGui::Text("Full-width:");
@@ -2141,7 +2104,7 @@ static void DemoWindowWidgetsMixedValues()
     {
         IMGUI_DEMO_MARKER("Widgets/Mixed Values");
         // This is designed for advanced property editors which are generally reusable and data-driven.
-        HelpMarker("Using ImGuiItemFlags_MixedValue.");
+        HelpMarker(SvImGui::Tooltips::Demo::UsingImGuiItemFlagsMixedValue);
 
         static bool use_liveedit = false;
         static float items[3] = { 12.0f, 0.0f, 0.0f };
@@ -2378,7 +2341,7 @@ static void DemoWindowWidgetsQueryingStatuses()
         static ImGuiItemFlags liveedit_flags = 0;
         ImGui::Combo("Item Type", &item_type, item_names, IM_COUNTOF(item_names), IM_COUNTOF(item_names));
         ImGui::SameLine();
-        HelpMarker("Testing how various types of items are interacting with the IsItemXXX functions. Note that the bool return value of most ImGui function is generally equivalent to calling ImGui::IsItemHovered().");
+        HelpMarker(SvImGui::Tooltips::Demo::TestingHowVariousTypesOfItemsAreInteractingWith);
         ImGui::Checkbox("Item Disabled", &item_disabled);
         ImGui::Checkbox("Item MixedValue", &item_mixedvalue);
         ImGui::Checkbox("Override LiveEdit:", &liveedit_flags_override);
@@ -2498,7 +2461,7 @@ static void DemoWindowWidgetsQueryingStatuses()
         char buf[1] = "";
         ImGui::InputText("unused", buf, IM_COUNTOF(buf), ImGuiInputTextFlags_ReadOnly);
         ImGui::SameLine();
-        HelpMarker("This widget is only here to be able to tab-out of the widgets above and see e.g. Deactivated() status.");
+        HelpMarker(SvImGui::Tooltips::Demo::ThisWidgetIsOnlyHereToBeAbleTo);
 
         ImGui::TreePop();
     }
@@ -2746,9 +2709,7 @@ static void DemoWindowWidgetsSelectables()
         {
             IMGUI_DEMO_MARKER("Widgets/Selectables/Alignment");
             HelpMarker(
-                "By default, Selectables uses style.SelectableTextAlign but it can be overridden on a per-item "
-                "basis using PushStyleVar(). You'll probably want to always keep your default situation to "
-                "left-align otherwise it becomes difficult to layout multiple items on a same line");
+                SvImGui::Tooltips::Demo::ByDefaultSelectablesUsesStyleSelectableTextAlignButItCan);
 
             static bool selected[3 * 3] = { true, false, true, false, true, false, true, false, true };
             const float size = ImGui::CalcTextSize("(1.0,1.0)").x;
@@ -3008,7 +2969,7 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
     if (ImGui::TreeNode("Selection State & Multi-Select"))
     {
         IMGUI_DEMO_MARKER("Widgets/Selection State & Multi-Select");
-        HelpMarker("Selections can be built using Selectable(), TreeNode() or other widgets. Selection state is owned by application code/data.");
+        HelpMarker(SvImGui::Tooltips::Demo::SelectionsCanBeBuiltUsingSelectableTreeNodeOrOther);
 
         ImGui::BulletText("Wiki page:");
         ImGui::SameLine();
@@ -3034,7 +2995,7 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
         if (ImGui::TreeNode("Multi-Select (manual/simplified, without BeginMultiSelect)"))
         {
             IMGUI_DEMO_MARKER("Widgets/Selection State/Multi-Select (manual/simplified, without BeginMultiSelect)");
-            HelpMarker("Hold Ctrl and Click to select multiple items.");
+            HelpMarker(SvImGui::Tooltips::Demo::HoldCtrlAndClickToSelectMultipleItems);
             static bool selection[5] = { false, false, false, false, false };
             for (int n = 0; n < 5; n++)
             {
@@ -3369,9 +3330,7 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
         {
             IMGUI_DEMO_MARKER("Widgets/Selection State/Multi-Select (trees)");
             HelpMarker(
-                "This is rather advanced and experimental. If you are getting started with multi-select, "
-                "please don't start by looking at how to use it for a tree!\n\n"
-                "Future versions will try to simplify and formalize some of this.");
+                SvImGui::Tooltips::Demo::ThisIsRatherAdvancedAndExperimentalIfYouAre);
 
             struct ExampleTreeFuncs
             {
@@ -3527,7 +3486,7 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
                 ImGui::SameLine();
                 if (ImGui::RadioButton("Tree nodes", widget_type == WidgetType_TreeNode)) { widget_type = WidgetType_TreeNode; }
                 ImGui::SameLine();
-                HelpMarker("TreeNode() is technically supported but... using this correctly is more complicated (you need some sort of linear/random access to your tree, which is suited to advanced trees setups already implementing filters and clipper. We will work toward simplifying and demoing this.\n\nFor now the tree demo is actually a little bit meaningless because it is an empty tree with only root nodes.");
+                HelpMarker(SvImGui::Tooltips::Demo::TreeNodeIsTechnicallySupportedButUsingThisCorrectlyIs);
                 ImGui::Checkbox("Enable clipper", &use_clipper);
                 ImGui::Checkbox("Enable deletion", &use_deletion);
                 ImGui::Checkbox("Enable drag & drop", &use_drag_drop);
@@ -3551,13 +3510,13 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
                     flags &= ~ImGuiMultiSelectFlags_ScopeWindow;
                 if (ImGui::CheckboxFlags("ImGuiMultiSelectFlags_SelectOnAuto", &flags, ImGuiMultiSelectFlags_SelectOnAuto))
                     flags &= ~(ImGuiMultiSelectFlags_SelectOnMask_ ^ ImGuiMultiSelectFlags_SelectOnAuto);
-                ImGui::SameLine(); HelpMarker("Apply selection on mouse down when clicking on unselected item, on mouse up when clicking on selected item. (Default)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ApplySelectionOnMouseDownWhenClickingOnUnselected);
                 if (ImGui::CheckboxFlags("ImGuiMultiSelectFlags_SelectOnClickAlways", &flags, ImGuiMultiSelectFlags_SelectOnClickAlways))
                     flags &= ~(ImGuiMultiSelectFlags_SelectOnMask_ ^ ImGuiMultiSelectFlags_SelectOnClickAlways);
-                ImGui::SameLine(); HelpMarker("Prevents Drag and Drop from being used on multi-selection, but allows e.g. BoxSelect to always reselect even when clicking inside an existing selection. (Excel style behavior)");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::PreventsDragAndDropFromBeingUsedOnMulti);
                 if (ImGui::CheckboxFlags("ImGuiMultiSelectFlags_SelectOnClickRelease", &flags, ImGuiMultiSelectFlags_SelectOnClickRelease))
                     flags &= ~(ImGuiMultiSelectFlags_SelectOnMask_ ^ ImGuiMultiSelectFlags_SelectOnClickRelease);
-                ImGui::SameLine(); HelpMarker("Allow dragging an unselected item without altering selection.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AllowDraggingAnUnselectedItemWithoutAlteringSelection);
                 ImGui::TreePop();
             }
 
@@ -3678,9 +3637,9 @@ static void DemoWindowWidgetsSelectionAndMultiSelect(ImGuiDemoWindowData* demo_d
                             const int* payload_items = (int*)payload->Data;
                             const int payload_count = (int)payload->DataSize / (int)sizeof(int);
                             if (payload_count == 1)
-                                ImGui::Text("Object %05d: %s", payload_items[0], ExampleNames[payload_items[0] % IM_COUNTOF(ExampleNames)]);
+                                ImGui::Text(SvImGui::Tooltips::Demo::Object, payload_items[0], ExampleNames[payload_items[0] % IM_COUNTOF(ExampleNames)]);
                             else
-                                ImGui::Text("Dragging %d objects", payload_count);
+                                ImGui::Text(SvImGui::Tooltips::Demo::DraggingObjects, payload_count);
 
                             ImGui::EndDragDropSource();
                         }
@@ -3922,7 +3881,7 @@ static void DemoWindowWidgetsText()
             ImGui::TextColored(ImVec4(1.0f, 0.0f, 1.0f, 1.0f), "Pink");
             ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "Yellow");
             ImGui::TextDisabled("Disabled");
-            ImGui::SameLine(); HelpMarker("The TextDisabled color is stored in ImGuiStyle.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::TheTextDisabledColorIsStoredInImGuiStyle);
             ImGui::TreePop();
         }
 
@@ -4036,7 +3995,7 @@ static void DemoWindowWidgetsTextFilter()
         IMGUI_DEMO_MARKER("Widgets/Text Filter");
         // Helper class to easy setup a text filter.
         // You may want to implement a more feature-full filtering scheme in your own application.
-        HelpMarker("Not a widget per-se, but ImGuiTextFilter is a helper to perform simple filtering on text strings.");
+        HelpMarker(SvImGui::Tooltips::Demo::NotAWidgetPerSeButImGuiTextFilterIsA);
         static ImGuiTextFilter filter;
         ImGui::Text("Filter usage:\n"
             "  \"\"         display all lines\n"
@@ -4093,12 +4052,12 @@ static void DemoWindowWidgetsTextInput()
                 "\tlock cmpxchg8b eax\n";
 
             static ImGuiInputTextFlags flags = ImGuiInputTextFlags_AllowTabInput;
-            HelpMarker("You can use the ImGuiInputTextFlags_CallbackResize facility if you need to wire InputTextMultiline() to a dynamic string type. See misc/cpp/imgui_stdlib.h for an example. (This is not demonstrated in imgui_demo.cpp because we don't want to include <string> in here)");
+            HelpMarker(SvImGui::Tooltips::Demo::YouCanUseTheImGuiInputTextFlagsCallbackResizeFacilityIfYou);
             ImGui::CheckboxFlags("ImGuiInputTextFlags_ReadOnly", &flags, ImGuiInputTextFlags_ReadOnly);
             ImGui::CheckboxFlags("ImGuiInputTextFlags_WordWrap", &flags, ImGuiInputTextFlags_WordWrap);
-            ImGui::SameLine(); HelpMarker("Feature is currently in Beta. Please read comments in imgui.h");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::FeatureIsCurrentlyInBetaPleaseReadCommentsIn);
             ImGui::CheckboxFlags("ImGuiInputTextFlags_AllowTabInput", &flags, ImGuiInputTextFlags_AllowTabInput);
-            ImGui::SameLine(); HelpMarker("When _AllowTabInput is set, passing through the widget with Tabbing doesn't automatically activate it, in order to also cycling through subsequent widgets.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenAllowTabInputIsSetPassingThroughTheWidgetWith);
             ImGui::CheckboxFlags("ImGuiInputTextFlags_CtrlEnterForNewLine", &flags, ImGuiInputTextFlags_CtrlEnterForNewLine);
             ImGui::InputTextMultiline("##source", text, IM_COUNTOF(text), ImVec2(-FLT_MIN, ImGui::GetTextLineHeight() * 16), flags);
             ImGui::TreePop();
@@ -4141,7 +4100,7 @@ static void DemoWindowWidgetsTextInput()
             IMGUI_DEMO_MARKER("Widgets/Text Input/Password input");
             static char password[64] = "password123";
             ImGui::InputText("password", password, IM_COUNTOF(password), ImGuiInputTextFlags_Password);
-            ImGui::SameLine(); HelpMarker("Display all characters as '*'.\nDisable clipboard cut and copy.\nDisable logging.\n");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisplayAllCharactersAsDisableClipboardCutAndCopy);
             ImGui::InputTextWithHint("password (w/ hint)", "<password>", password, IM_COUNTOF(password), ImGuiInputTextFlags_Password);
             ImGui::InputText("password (clear)", password, IM_COUNTOF(password));
             ImGui::TreePop();
@@ -4190,20 +4149,18 @@ static void DemoWindowWidgetsTextInput()
             static char buf1[64];
             ImGui::InputText("Completion", buf1, IM_COUNTOF(buf1), ImGuiInputTextFlags_CallbackCompletion, Funcs::MyCallback);
             ImGui::SameLine(); HelpMarker(
-                "Here we append \"..\" each time Tab is pressed. "
-                "See 'Examples>Console' for a more meaningful demonstration of using this callback.");
+                SvImGui::Tooltips::Demo::HereWeAppendEachTimeTabIsPressedSee);
 
             static char buf2[64];
             ImGui::InputText("History", buf2, IM_COUNTOF(buf2), ImGuiInputTextFlags_CallbackHistory, Funcs::MyCallback);
             ImGui::SameLine(); HelpMarker(
-                "Here we replace and select text each time Up/Down are pressed. "
-                "See 'Examples>Console' for a more meaningful demonstration of using this callback.");
+                SvImGui::Tooltips::Demo::HereWeReplaceAndSelectTextEachTimeUp);
 
             static char buf3[64];
             static int edit_count = 0;
             ImGui::InputText("Edit", buf3, IM_COUNTOF(buf3), ImGuiInputTextFlags_CallbackEdit, Funcs::MyCallback, (void*)&edit_count);
             ImGui::SameLine(); HelpMarker(
-                "Here we toggle the casing of the first character on every edit + count edits.");
+                SvImGui::Tooltips::Demo::HereWeToggleTheCasingOfTheFirstCharacter);
             ImGui::SameLine(); ImGui::Text("(%d)", edit_count);
 
             ImGui::TreePop();
@@ -4216,8 +4173,7 @@ static void DemoWindowWidgetsTextInput()
             // you can use the ImGuiInputTextFlags_CallbackResize flag + create a custom ImGui::InputText() wrapper
             // using your preferred type. See misc/cpp/imgui_stdlib.h for an implementation of this using std::string.
             HelpMarker(
-                "Using ImGuiInputTextFlags_CallbackResize to wire your custom string type to InputText().\n\n"
-                "See misc/cpp/imgui_stdlib.h for an implementation of this for std::string.");
+                SvImGui::Tooltips::Demo::UsingImGuiInputTextFlagsCallbackResizeToWireYourCustomStringType);
             struct Funcs
             {
                 static int MyResizeCallback(ImGuiInputTextCallbackData* data)
@@ -4302,21 +4258,20 @@ static void DemoWindowWidgetsTooltips()
         // - Full-form (any contents):    if (IsItemHovered(...) && BeginTooltip()) { Text("Hello"); EndTooltip(); }
 
         HelpMarker(
-            "Tooltip are typically created by using a IsItemHovered() + SetTooltip() sequence.\n\n"
-            "We provide a helper SetItemTooltip() function to perform the two with standards flags.");
+            SvImGui::Tooltips::Demo::TooltipAreTypicallyCreatedByUsingAIsItemHoveredSetTooltip);
 
         ImVec2 sz = ImVec2(-FLT_MIN, 0.0f);
 
         ImGui::Button("Basic", sz);
-        ImGui::SetItemTooltip("I am a tooltip");
+        ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::IAmATooltip);
 
         ImGui::Button("Fancy", sz);
         if (ImGui::BeginItemTooltip())
         {
-            ImGui::Text("I am a fancy tooltip");
+            ImGui::Text(SvImGui::Tooltips::Demo::IAmAFancyTooltip);
             static float arr[] = { 0.6f, 0.1f, 1.0f, 0.5f, 0.92f, 0.1f, 0.2f };
-            ImGui::PlotLines("Curve", arr, IM_COUNTOF(arr));
-            ImGui::Text("Sin(time) = %f", sinf((float)ImGui::GetTime()));
+            ImGui::PlotLines(SvImGui::Tooltips::Demo::Curve, arr, IM_COUNTOF(arr));
+            ImGui::Text(SvImGui::Tooltips::Demo::SinTime, sinf((float)ImGui::GetTime()));
             ImGui::EndTooltip();
         }
 
@@ -4331,7 +4286,7 @@ static void DemoWindowWidgetsTooltips()
         ImGui::SameLine();
         ImGui::RadioButton("Always On (Advanced)", &always_on, 2);
         if (always_on == 1)
-            ImGui::SetTooltip("I am following you around.");
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmFollowingYouAround);
         else if (always_on == 2 && ImGui::BeginTooltip())
         {
             ImGui::ProgressBar(sinf((float)ImGui::GetTime()) * 0.5f + 0.5f, ImVec2(ImGui::GetFontSize() * 25, 0.0f));
@@ -4341,9 +4296,7 @@ static void DemoWindowWidgetsTooltips()
         ImGui::SeparatorText("Custom");
 
         HelpMarker(
-            "Passing ImGuiHoveredFlags_ForTooltip to IsItemHovered() is the preferred way to standardize "
-            "tooltip activation details across your application. You may however decide to use custom "
-            "flags for a specific tooltip instance.");
+            SvImGui::Tooltips::Demo::PassingImGuiHoveredFlagsForTooltipToIsItemHoveredIsThePreferredWay);
 
         // The following examples are passed for documentation purpose but may not be useful to most users.
         // Passing ImGuiHoveredFlags_ForTooltip to IsItemHovered() will pull ImGuiHoveredFlags flags values from
@@ -4351,30 +4304,30 @@ static void DemoWindowWidgetsTooltips()
         // With default settings, ImGuiHoveredFlags_ForTooltip is equivalent to ImGuiHoveredFlags_DelayShort + ImGuiHoveredFlags_Stationary.
         ImGui::Button("Manual", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
-            ImGui::SetTooltip("I am a manually emitted tooltip.");
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmAManuallyEmittedTooltip);
 
         ImGui::Button("DelayNone", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNone))
-            ImGui::SetTooltip("I am a tooltip with no delay.");
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmATooltipWithNoDelay);
 
         ImGui::Button("DelayShort", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort | ImGuiHoveredFlags_NoSharedDelay))
-            ImGui::SetTooltip("I am a tooltip with a short delay (%0.2f sec).", ImGui::GetStyle().HoverDelayShort);
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmATooltipWithAShortDelaySec, ImGui::GetStyle().HoverDelayShort);
 
         ImGui::Button("DelayLong", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal | ImGuiHoveredFlags_NoSharedDelay))
-            ImGui::SetTooltip("I am a tooltip with a long delay (%0.2f sec).", ImGui::GetStyle().HoverDelayNormal);
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmATooltipWithALongDelaySec, ImGui::GetStyle().HoverDelayNormal);
 
         ImGui::Button("Stationary", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_Stationary))
-            ImGui::SetTooltip("I am a tooltip requiring mouse to be stationary before activating.");
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmATooltipRequiringMouseToBeStationary);
 
         // Using ImGuiHoveredFlags_ForTooltip will pull flags from 'style.HoverFlagsForTooltipMouse' or 'style.HoverFlagsForTooltipNav',
         // which default value include the ImGuiHoveredFlags_AllowWhenDisabled flag.
         ImGui::BeginDisabled();
         ImGui::Button("Disabled item", sz);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip))
-            ImGui::SetTooltip("I am a tooltip for a disabled item.");
+            ImGui::SetTooltip(SvImGui::Tooltips::Demo::IAmATooltipForADisabledItem);
         ImGui::EndDisabled();
 
         ImGui::TreePop();
@@ -4421,7 +4374,7 @@ static void DemoWindowWidgetsTreeNodes()
         {
             IMGUI_DEMO_MARKER("Widgets/Tree Nodes/Hierarchy Lines");
             static ImGuiTreeNodeFlags base_flags = ImGuiTreeNodeFlags_DrawLinesFull | ImGuiTreeNodeFlags_DefaultOpen;
-            HelpMarker("Default option for DrawLinesXXX is stored in style.TreeLinesFlags");
+            HelpMarker(SvImGui::Tooltips::Demo::DefaultOptionForDrawLinesXXXIsStoredInStyleTreeLinesFlags);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesNone", &base_flags, ImGuiTreeNodeFlags_DrawLinesNone);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesFull", &base_flags, ImGuiTreeNodeFlags_DrawLinesFull);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesToNodes", &base_flags, ImGuiTreeNodeFlags_DrawLinesToNodes);
@@ -4460,9 +4413,7 @@ static void DemoWindowWidgetsTreeNodes()
         {
             IMGUI_DEMO_MARKER("Widgets/Tree Nodes/Selectable Nodes");
             HelpMarker(
-                "Manually implemented selectable nodes.\n"
-                "Click to select, Ctrl+Click to toggle, click on arrows or double-click to open.\n\n"
-                "You may also use the multi-select API (see 'Demo->Widgets->Selection State & Multi-Select') for more advanced multi-selection features.");
+                SvImGui::Tooltips::Demo::ManuallyImplementedSelectableNodesClickToSelectCtrlClick);
 
             // Hold in 'selection_mask' a simple representation of what may be user-side selection state.
             // - You may retain selection state inside or outside your objects in whatever format you see fit.
@@ -4509,17 +4460,17 @@ static void DemoWindowWidgetsTreeNodes()
             static bool use_drag_and_drop = false;
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_OpenOnArrow", &base_flags, ImGuiTreeNodeFlags_OpenOnArrow);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_OpenOnDoubleClick", &base_flags, ImGuiTreeNodeFlags_OpenOnDoubleClick);
-            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanAvailWidth", &base_flags, ImGuiTreeNodeFlags_SpanAvailWidth); ImGui::SameLine(); HelpMarker("Extend hit area to all available width instead of allowing more items to be laid out after the node.");
+            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanAvailWidth", &base_flags, ImGuiTreeNodeFlags_SpanAvailWidth); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ExtendHitAreaToAllAvailableWidthInsteadOf);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanFullWidth", &base_flags, ImGuiTreeNodeFlags_SpanFullWidth);
-            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanLabelWidth", &base_flags, ImGuiTreeNodeFlags_SpanLabelWidth); ImGui::SameLine(); HelpMarker("Reduce hit area to the text label and a bit of margin.");
-            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanAllColumns", &base_flags, ImGuiTreeNodeFlags_SpanAllColumns); ImGui::SameLine(); HelpMarker("For use in Tables only.");
+            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanLabelWidth", &base_flags, ImGuiTreeNodeFlags_SpanLabelWidth); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ReduceHitAreaToTheTextLabelAndA);
+            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanAllColumns", &base_flags, ImGuiTreeNodeFlags_SpanAllColumns); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ForUseInTablesOnly);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_AllowOverlap", &base_flags, ImGuiTreeNodeFlags_AllowOverlap);
-            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_Framed", &base_flags, ImGuiTreeNodeFlags_Framed); ImGui::SameLine(); HelpMarker("Draw frame with background (e.g. for CollapsingHeader)");
+            ImGui::CheckboxFlags("ImGuiTreeNodeFlags_Framed", &base_flags, ImGuiTreeNodeFlags_Framed); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DrawFrameWithBackgroundEGForCollapsingHeader);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_FramePadding", &base_flags, ImGuiTreeNodeFlags_FramePadding);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_NavLeftJumpsToParent", &base_flags, ImGuiTreeNodeFlags_NavLeftJumpsToParent);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_Bullet", &base_flags, ImGuiTreeNodeFlags_Bullet);
 
-            HelpMarker("Default option for DrawLinesXXX is stored in style.TreeLinesFlags");
+            HelpMarker(SvImGui::Tooltips::Demo::DefaultOptionForDrawLinesXXXIsStoredInStyleTreeLinesFlags);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesNone", &base_flags, ImGuiTreeNodeFlags_DrawLinesNone);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesFull", &base_flags, ImGuiTreeNodeFlags_DrawLinesFull);
             ImGui::CheckboxFlags("ImGuiTreeNodeFlags_DrawLinesToNodes", &base_flags, ImGuiTreeNodeFlags_DrawLinesToNodes);
@@ -4539,7 +4490,7 @@ static void DemoWindowWidgetsTreeNodes()
                     if (use_drag_and_drop && ImGui::BeginDragDropSource())
                     {
                         ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", NULL, 0);
-                        ImGui::Text("This is a drag and drop source");
+                        ImGui::Text(SvImGui::Tooltips::Demo::ThisIsADragAndDropSource);
                         ImGui::EndDragDropSource();
                     }
                     if ((base_flags & ImGuiTreeNodeFlags_SpanLabelWidth))
@@ -4565,7 +4516,7 @@ static void DemoWindowWidgetsTreeNodes()
                     if (use_drag_and_drop && ImGui::BeginDragDropSource())
                     {
                         ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", NULL, 0);
-                        ImGui::Text("This is a drag and drop source");
+                        ImGui::Text(SvImGui::Tooltips::Demo::ThisIsADragAndDropSource);
                         ImGui::EndDragDropSource();
                     }
                     if ((base_flags & ImGuiTreeNodeFlags_SpanLabelWidth))
@@ -4618,7 +4569,7 @@ static void DemoWindowWidgetsVerticalSliders()
             ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, (ImVec4)ImColor::HSV(i / 7.0f, 0.9f, 0.9f));
             ImGui::VSliderFloat("##v", slider_sz, &values[i], 0.0f, 1.0f, "");
             if (ImGui::IsItemActive() || ImGui::IsItemHovered())
-                ImGui::SetTooltip("%.3f", values[i]);
+                ImGui::SetTooltip(SvImGui::Tooltips::Demo::Float3Format, values[i]);
             ImGui::PopStyleColor(5);
             ImGui::PopID();
         }
@@ -4638,7 +4589,7 @@ static void DemoWindowWidgetsVerticalSliders()
                 ImGui::PushID(nx * rows + ny);
                 ImGui::VSliderFloat("##v", slider_size_small, &values2[nx], 0.0f, 1.0f, "");
                 if (ImGui::IsItemActive() || ImGui::IsItemHovered())
-                    ImGui::SetTooltip("%.3f", values2[nx]);
+                    ImGui::SetTooltip(SvImGui::Tooltips::Demo::Float3Format, values2[nx]);
                 ImGui::PopID();
             }
             ImGui::EndGroup();
@@ -4744,7 +4695,7 @@ static void DemoWindowLayout()
 
         const float ref_sz = ImGui::GetTextLineHeightWithSpacing();
 
-        HelpMarker("Use child windows to begin into a self-contained independent scrolling/clipping regions within a host window.");
+        HelpMarker(SvImGui::Tooltips::Demo::UseChildWindowsToBeginIntoASelfContained);
         static bool disable_mouse_wheel = false;
         static bool disable_menu = false;
         ImGui::Checkbox("Disable Mouse Wheel", &disable_mouse_wheel);
@@ -4799,7 +4750,7 @@ static void DemoWindowLayout()
         // Child 3: manual-resize
         ImGui::SeparatorText("Manual-resize");
         {
-            HelpMarker("Drag bottom border to resize. Double-click bottom border to auto-fit to vertical contents.");
+            HelpMarker(SvImGui::Tooltips::Demo::DragBottomBorderToResizeDoubleClickBottomBorder);
             //if (ImGui::Button("Set Height to 300"))
             //    ImGui::SetNextWindowSize(ImVec2(-FLT_MIN, 300.0f));
 
@@ -4849,7 +4800,7 @@ static void DemoWindowLayout()
             ImGui::CheckboxFlags("ImGuiChildFlags_ResizeX", &child_flags, ImGuiChildFlags_ResizeX);
             ImGui::CheckboxFlags("ImGuiChildFlags_ResizeY", &child_flags, ImGuiChildFlags_ResizeY);
             ImGui::CheckboxFlags("ImGuiChildFlags_FrameStyle", &child_flags, ImGuiChildFlags_FrameStyle);
-            ImGui::SameLine(); HelpMarker("Style the child window like a framed item: use FrameBg, FrameRounding, FrameBorderSize, FramePadding instead of ChildBg, ChildRounding, ChildBorderSize, WindowPadding.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::StyleTheChildWindowLikeAFramedItemUse);
             if (child_flags & ImGuiChildFlags_FrameStyle)
                 override_bg_color = false;
 
@@ -4886,7 +4837,7 @@ static void DemoWindowLayout()
         // e.g. Using '20.0f * GetFontSize()' as width instead of '200.0f', etc.
 
         ImGui::Text("SetNextItemWidth/PushItemWidth(100)");
-        ImGui::SameLine(); HelpMarker("Fixed width.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::FixedWidth);
         ImGui::PushItemWidth(100);
         ImGui::DragFloat("float##1b", &f);
         if (show_indented_items)
@@ -4898,7 +4849,7 @@ static void DemoWindowLayout()
         ImGui::PopItemWidth();
 
         ImGui::Text("SetNextItemWidth/PushItemWidth(-100)");
-        ImGui::SameLine(); HelpMarker("Align to right edge minus 100");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AlignToRightEdgeMinus100);
         ImGui::PushItemWidth(-100);
         ImGui::DragFloat("float##2a", &f);
         if (show_indented_items)
@@ -4910,7 +4861,7 @@ static void DemoWindowLayout()
         ImGui::PopItemWidth();
 
         ImGui::Text("SetNextItemWidth/PushItemWidth(GetContentRegionAvail().x * 0.5f)");
-        ImGui::SameLine(); HelpMarker("Half of available width.\n(~ right-cursor_pos)\n(works within a column set)");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::HalfOfAvailableWidthRightCursorPosWorksWithin);
         ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.5f);
         ImGui::DragFloat("float##3a", &f);
         if (show_indented_items)
@@ -4922,7 +4873,7 @@ static void DemoWindowLayout()
         ImGui::PopItemWidth();
 
         ImGui::Text("SetNextItemWidth/PushItemWidth(-GetContentRegionAvail().x * 0.5f)");
-        ImGui::SameLine(); HelpMarker("Align to right edge minus half");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AlignToRightEdgeMinusHalf);
         ImGui::PushItemWidth(-ImGui::GetContentRegionAvail().x * 0.5f);
         ImGui::DragFloat("float##4a", &f);
         if (show_indented_items)
@@ -4947,7 +4898,7 @@ static void DemoWindowLayout()
         // Demonstrate using PushItemWidth to surround three items.
         // Calling SetNextItemWidth() before each of them would have the same effect.
         ImGui::Text("SetNextItemWidth/PushItemWidth(-FLT_MIN)");
-        ImGui::SameLine(); HelpMarker("Align to right edge");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AlignToRightEdge);
         ImGui::PushItemWidth(-FLT_MIN);
         ImGui::DragFloat("##float6a", &f);
         if (show_indented_items)
@@ -5061,9 +5012,7 @@ static void DemoWindowLayout()
     {
         IMGUI_DEMO_MARKER("Layout/Groups");
         HelpMarker(
-            "BeginGroup() basically locks the horizontal position for new line. "
-            "EndGroup() bundles the whole group so that you can use \"item\" functions such as "
-            "IsItemHovered()/IsItemActive() or SameLine() etc. on the whole group.");
+            SvImGui::Tooltips::Demo::BeginGroupBasicallyLocksTheHorizontalPositionForNewLine);
         ImGui::BeginGroup();
         {
             ImGui::BeginGroup();
@@ -5078,7 +5027,7 @@ static void DemoWindowLayout()
             ImGui::SameLine();
             ImGui::Button("EEE");
             ImGui::EndGroup();
-            ImGui::SetItemTooltip("First group hovered");
+            ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::FirstGroupHovered);
         }
         // Capture the group size and create widgets using the same size
         ImVec2 size = ImGui::GetItemRectSize();
@@ -5110,13 +5059,12 @@ static void DemoWindowLayout()
         {
             ImGui::BulletText("Text baseline:");
             ImGui::SameLine(); HelpMarker(
-                "This is testing the vertical alignment that gets applied on text to keep it aligned with widgets. "
-                "Lines only composed of text or \"small\" widgets use less vertical space than lines with framed widgets.");
+                SvImGui::Tooltips::Demo::ThisIsTestingTheVerticalAlignmentThatGetsApplied);
             ImGui::Indent();
 
             ImGui::Text("KO Blahblah"); ImGui::SameLine();
             ImGui::Button("Some framed item"); ImGui::SameLine();
-            HelpMarker("Baseline of button will look misaligned with text..");
+            HelpMarker(SvImGui::Tooltips::Demo::BaselineOfButtonWillLookMisalignedWithText);
 
             // If your line starts with text, call AlignTextToFramePadding() to align text to upcoming widgets.
             // (because we don't know what's coming after the Text() statement, we need to move the text baseline
@@ -5124,7 +5072,7 @@ static void DemoWindowLayout()
             ImGui::AlignTextToFramePadding();
             ImGui::Text("OK Blahblah"); ImGui::SameLine();
             ImGui::Button("Some framed item##2"); ImGui::SameLine();
-            HelpMarker("We call AlignTextToFramePadding() to vertically align the text baseline by +FramePadding.y");
+            HelpMarker(SvImGui::Tooltips::Demo::WeCallAlignTextToFramePaddingToVerticallyAlignTheTextBaseline);
 
             // SmallButton() uses the same vertical padding as Text
             ImGui::Button("TEST##1"); ImGui::SameLine();
@@ -5236,7 +5184,7 @@ static void DemoWindowLayout()
     {
         IMGUI_DEMO_MARKER("Layout/Scrolling/Vertical");
         // Vertical scroll functions
-        HelpMarker("Use SetScrollHereY() or SetScrollFromPosY() to scroll to a given vertical position.");
+        HelpMarker(SvImGui::Tooltips::Demo::UseSetScrollHereYOrSetScrollFromPosYToScrollToAGiven);
 
         static int track_item = 50;
         static bool enable_track = true;
@@ -5314,10 +5262,7 @@ static void DemoWindowLayout()
         IMGUI_DEMO_MARKER("Layout/Scrolling/Horizontal");
         ImGui::Spacing();
         HelpMarker(
-            "Use SetScrollHereX() or SetScrollFromPosX() to scroll to a given horizontal position.\n\n"
-            "Because the clipping rectangle of most window hides half worth of WindowPadding on the "
-            "left/right, using SetScrollFromPosX(+1) will usually result in clipped text whereas the "
-            "equivalent SetScrollFromPosY(+1) wouldn't.");
+            SvImGui::Tooltips::Demo::UseSetScrollHereXOrSetScrollFromPosXToScrollToAGiven);
         ImGui::PushID("##HorizontalScrolling");
         for (int i = 0; i < 5; i++)
         {
@@ -5359,8 +5304,7 @@ static void DemoWindowLayout()
         // Miscellaneous Horizontal Scrolling Demo
         IMGUI_DEMO_MARKER("Layout/Scrolling/Horizontal (more)");
         HelpMarker(
-            "Horizontal scrolling for a window is enabled via the ImGuiWindowFlags_HorizontalScrollbar flag.\n\n"
-            "You may want to also explicitly specify content width by using SetNextWindowContentWidth() before Begin().");
+            SvImGui::Tooltips::Demo::HorizontalScrollingForAWindowIsEnabledViaThe);
         static int lines = 7;
         ImGui::SliderInt("Lines", &lines, 1, 15);
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
@@ -5437,8 +5381,7 @@ static void DemoWindowLayout()
             ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, 0));
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2, 0));
             HelpMarker(
-                "Test how different widgets react and impact the work rectangle growing when horizontal scrolling is enabled.\n\n"
-                "Use 'Metrics->Tools->Show windows rectangles' to visualize rectangles.");
+                SvImGui::Tooltips::Demo::TestHowDifferentWidgetsReactAndImpactTheWork);
             ImGui::Checkbox("H-scrollbar", &show_h_scrollbar);
             ImGui::Checkbox("Button", &show_button);            // Will grow contents size (unless explicitly overwritten)
             ImGui::Checkbox("Tree nodes", &show_tree_nodes);    // Will grow contents size and display highlight over full width
@@ -5531,15 +5474,7 @@ static void DemoWindowLayout()
         ImGui::TextWrapped("(Click and drag to scroll)");
 
         HelpMarker(
-            "(Left) Using ImGui::PushClipRect():\n"
-            "Will alter ImGui hit-testing logic + ImDrawList rendering.\n"
-            "(use this if you want your clipping rectangle to affect interactions)\n\n"
-            "(Center) Using ImDrawList::PushClipRect():\n"
-            "Will alter ImDrawList rendering only.\n"
-            "(use this as a shortcut if you are only using ImDrawList calls)\n\n"
-            "(Right) Using ImDrawList::AddText() with a fine ClipRect:\n"
-            "Will alter only this specific ImDrawList::AddText() rendering.\n"
-            "This is often used internally to avoid altering the clipping rectangle and minimize draw calls.");
+            SvImGui::Tooltips::Demo::LeftUsingImGuiPushClipRectWillAlterImGuiHitTesting);
 
         for (int n = 0; n < 3; n++)
         {
@@ -5593,9 +5528,7 @@ static void DemoWindowLayout()
         static bool enable_allow_overlap = true;
 
         HelpMarker(
-            "Hit-testing is by default performed in item submission order, which generally is perceived as 'back-to-front'.\n\n"
-            "By using SetNextItemAllowOverlap() you can notify that an item may be overlapped by another. "
-            "Doing so alters the hovering logic: items using AllowOverlap mode requires an extra frame to accept hovered state.");
+            SvImGui::Tooltips::Demo::HitTestingIsByDefaultPerformedInItemSubmission);
         ImGui::Checkbox("Enable AllowOverlap", &enable_allow_overlap);
 
         ImVec2 button1_pos = ImGui::GetCursorScreenPos();
@@ -5687,7 +5620,7 @@ static void DemoWindowPopups()
 
             ImGui::Separator();
             ImGui::Text("Tooltip here");
-            ImGui::SetItemTooltip("I am a tooltip over a popup");
+            ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::IAmATooltipOverAPopup);
 
             if (ImGui::Button("Stacked Popup"))
                 ImGui::OpenPopup("another popup");
@@ -5742,7 +5675,7 @@ static void DemoWindowPopups()
     if (ImGui::TreeNode("Context menus"))
     {
         IMGUI_DEMO_MARKER("Popups/Context menus");
-        HelpMarker("\"Context\" functions are simple helpers to associate a Popup to a given Item or Window identifier.");
+        HelpMarker(SvImGui::Tooltips::Demo::ContextFunctionsAreSimpleHelpersToAssociateAPopup);
 
         // BeginPopupContextItem() is a helper to provide common/simple popup behavior of essentially doing:
         //     if (id == 0)
@@ -5771,7 +5704,7 @@ static void DemoWindowPopups()
                         ImGui::CloseCurrentPopup();
                     ImGui::EndPopup();
                 }
-                ImGui::SetItemTooltip("Right-click to open popup");
+                ImGui::SetItemTooltip(SvImGui::Tooltips::Demo::RightClickToOpenPopup);
             }
         }
 
@@ -5779,7 +5712,7 @@ static void DemoWindowPopups()
         // Popup on a Text() element which doesn't have an identifier: we need to provide an identifier to BeginPopupContextItem().
         // Using an explicit identifier is also convenient if you want to activate the popups from different locations.
         {
-            HelpMarker("Text() elements don't have stable identifiers so we need to provide one.");
+            HelpMarker(SvImGui::Tooltips::Demo::TextElementsDonTHaveStableIdentifiersSoWe);
             static float value = 0.5f;
             ImGui::Text("Value = %.3f <-- (1) right-click this text", value);
             if (ImGui::BeginPopupContextItem("my popup"))
@@ -5807,7 +5740,7 @@ static void DemoWindowPopups()
         // we need to make sure your item identifier is stable.
         // In this example we showcase altering the item label while preserving its identifier, using the ### operator (see FAQ).
         {
-            HelpMarker("Showcase using a popup ID linked to item ID, with the item having a changing label + stable ID using the ### operator.");
+            HelpMarker(SvImGui::Tooltips::Demo::ShowcaseUsingAPopupIDLinkedToItemID);
             static char name[32] = "Label1";
             char buf[64];
             sprintf(buf, "Button: %s###Button", name); // ### operator override ID ignoring the preceding label
@@ -6013,11 +5946,11 @@ static void EditTableSizingFlags(ImGuiTableFlags* p_flags)
     struct EnumDesc { ImGuiTableFlags Value; const char* Name; const char* Tooltip; };
     static const EnumDesc policies[] =
     {
-        { ImGuiTableFlags_None,               "Default",                            "Use default sizing policy:\n- ImGuiTableFlags_SizingFixedFit if ScrollX is on or if host window has ImGuiWindowFlags_AlwaysAutoResize.\n- ImGuiTableFlags_SizingStretchSame otherwise." },
-        { ImGuiTableFlags_SizingFixedFit,     "ImGuiTableFlags_SizingFixedFit",     "Columns default to _WidthFixed (if resizable) or _WidthAuto (if not resizable), matching contents width." },
-        { ImGuiTableFlags_SizingFixedSame,    "ImGuiTableFlags_SizingFixedSame",    "Columns are all the same width, matching the maximum contents width.\nImplicitly disable ImGuiTableFlags_Resizable and enable ImGuiTableFlags_NoKeepColumnsVisible." },
-        { ImGuiTableFlags_SizingStretchProp,  "ImGuiTableFlags_SizingStretchProp",  "Columns default to _WidthStretch with weights proportional to their widths." },
-        { ImGuiTableFlags_SizingStretchSame,  "ImGuiTableFlags_SizingStretchSame",  "Columns default to _WidthStretch with same weights." }
+        { ImGuiTableFlags_None,               "Default",                            SvImGui::Tooltips::Demo::UseDefaultSizingPolicyImGuiTableFlagsSizingFixedFitIfScrollXIs },
+        { ImGuiTableFlags_SizingFixedFit,     "ImGuiTableFlags_SizingFixedFit",     SvImGui::Tooltips::Demo::ColumnsDefaultToWidthFixedIfResizableOrWidthAutoIf },
+        { ImGuiTableFlags_SizingFixedSame,    "ImGuiTableFlags_SizingFixedSame",    SvImGui::Tooltips::Demo::ColumnsAreAllTheSameWidthMatchingTheMaximum },
+        { ImGuiTableFlags_SizingStretchProp,  "ImGuiTableFlags_SizingStretchProp",  SvImGui::Tooltips::Demo::ColumnsDefaultToWidthStretchWithWeightsProportionalToTheir },
+        { ImGuiTableFlags_SizingStretchSame,  "ImGuiTableFlags_SizingStretchSame",  SvImGui::Tooltips::Demo::ColumnsDefaultToWidthStretchWithSameWeights }
     };
     int idx;
     for (idx = 0; idx < IM_COUNTOF(policies); idx++)
@@ -6039,7 +5972,7 @@ static void EditTableSizingFlags(ImGuiTableFlags* p_flags)
         for (int m = 0; m < IM_COUNTOF(policies); m++)
         {
             ImGui::Separator();
-            ImGui::Text("%s:", policies[m].Name);
+            ImGui::Text(SvImGui::Tooltips::Demo::NameHeadingFormat, policies[m].Name);
             ImGui::Separator();
             ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetStyle().IndentSpacing * 0.5f);
             ImGui::TextUnformatted(policies[m].Tooltip);
@@ -6051,7 +5984,7 @@ static void EditTableSizingFlags(ImGuiTableFlags* p_flags)
 
 static void EditTableColumnsFlags(ImGuiTableColumnFlags* p_flags)
 {
-    ImGui::CheckboxFlags("_Disabled", p_flags, ImGuiTableColumnFlags_Disabled); ImGui::SameLine(); HelpMarker("Master disable flag (also hide from context menu)");
+    ImGui::CheckboxFlags("_Disabled", p_flags, ImGuiTableColumnFlags_Disabled); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MasterDisableFlagAlsoHideFromContextMenu);
     ImGui::CheckboxFlags("_DefaultHide", p_flags, ImGuiTableColumnFlags_DefaultHide);
     ImGui::CheckboxFlags("_DefaultSort", p_flags, ImGuiTableColumnFlags_DefaultSort);
     if (ImGui::CheckboxFlags("_WidthStretch", p_flags, ImGuiTableColumnFlags_WidthStretch))
@@ -6069,8 +6002,8 @@ static void EditTableColumnsFlags(ImGuiTableColumnFlags* p_flags)
     ImGui::CheckboxFlags("_NoHeaderWidth", p_flags, ImGuiTableColumnFlags_NoHeaderWidth);
     ImGui::CheckboxFlags("_PreferSortAscending", p_flags, ImGuiTableColumnFlags_PreferSortAscending);
     ImGui::CheckboxFlags("_PreferSortDescending", p_flags, ImGuiTableColumnFlags_PreferSortDescending);
-    ImGui::CheckboxFlags("_IndentEnable", p_flags, ImGuiTableColumnFlags_IndentEnable); ImGui::SameLine(); HelpMarker("Default for column 0");
-    ImGui::CheckboxFlags("_IndentDisable", p_flags, ImGuiTableColumnFlags_IndentDisable); ImGui::SameLine(); HelpMarker("Default for column >0");
+    ImGui::CheckboxFlags("_IndentEnable", p_flags, ImGuiTableColumnFlags_IndentEnable); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DefaultForColumn0);
+    ImGui::CheckboxFlags("_IndentDisable", p_flags, ImGuiTableColumnFlags_IndentDisable); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DefaultForColumn02);
     ImGui::CheckboxFlags("_AngledHeader", p_flags, ImGuiTableColumnFlags_AngledHeader);
 }
 
@@ -6110,7 +6043,7 @@ static void DemoWindowTables()
     static bool disable_indent = false;
     ImGui::Checkbox("Disable tree indentation", &disable_indent);
     ImGui::SameLine();
-    HelpMarker("Disable the indenting of tree nodes so demo tables can use the full window width.");
+    HelpMarker(SvImGui::Tooltips::Demo::DisableTheIndentingOfTreeNodesSoDemoTables);
     ImGui::Separator();
     if (disable_indent)
         ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 0.0f);
@@ -6136,7 +6069,7 @@ static void DemoWindowTables()
 
         // [Method 1] Using TableNextRow() to create a new row, and TableSetColumnIndex() to select the column.
         // In many situations, this is the most flexible and easy to use pattern.
-        HelpMarker("Using TableNextRow() + calling TableSetColumnIndex() _before_ each cell, in a loop.");
+        HelpMarker(SvImGui::Tooltips::Demo::UsingTableNextRowCallingTableSetColumnIndexBeforeEachCellInA);
         if (ImGui::BeginTable("table1", 3))
         {
             for (int row = 0; row < 4; row++)
@@ -6153,7 +6086,7 @@ static void DemoWindowTables()
 
         // [Method 2] Using TableNextColumn() called multiple times, instead of using a for loop + TableSetColumnIndex().
         // This is generally more convenient when you have code manually submitting the contents of each column.
-        HelpMarker("Using TableNextRow() + calling TableNextColumn() _before_ each cell, manually.");
+        HelpMarker(SvImGui::Tooltips::Demo::UsingTableNextRowCallingTableNextColumnBeforeEachCellManually);
         if (ImGui::BeginTable("table2", 3))
         {
             for (int row = 0; row < 4; row++)
@@ -6173,9 +6106,7 @@ static void DemoWindowTables()
         // as TableNextColumn() will automatically wrap around and create new rows as needed.
         // This is generally more convenient when your cells all contains the same type of data.
         HelpMarker(
-            "Only using TableNextColumn(), which tends to be convenient for tables where every cell contains "
-            "the same type of contents.\n This is also more similar to the old NextColumn() function of the "
-            "Columns API, and provided to facilitate the Columns->Tables API transition.");
+            SvImGui::Tooltips::Demo::OnlyUsingTableNextColumnWhichTendsToBeConvenientFor);
         if (ImGui::BeginTable("table3", 3))
         {
             for (int item = 0; item < 14; item++)
@@ -6203,7 +6134,7 @@ static void DemoWindowTables()
         PushStyleCompact();
         ImGui::CheckboxFlags("ImGuiTableFlags_RowBg", &flags, ImGuiTableFlags_RowBg);
         ImGui::CheckboxFlags("ImGuiTableFlags_Borders", &flags, ImGuiTableFlags_Borders);
-        ImGui::SameLine(); HelpMarker("ImGuiTableFlags_Borders\n = ImGuiTableFlags_BordersInnerV\n | ImGuiTableFlags_BordersOuterV\n | ImGuiTableFlags_BordersInnerH\n | ImGuiTableFlags_BordersOuterH");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ImGuiTableFlagsBordersImGuiTableFlagsBordersInnerVImGuiTableFlagsBordersOuterVImGuiTableFlagsBordersInnerHImGuiTableFlags);
         ImGui::Indent();
 
         ImGui::CheckboxFlags("ImGuiTableFlags_BordersH", &flags, ImGuiTableFlags_BordersH);
@@ -6227,7 +6158,7 @@ static void DemoWindowTables()
         ImGui::SameLine(); ImGui::RadioButton("FillButton", &contents_type, CT_FillButton);
         ImGui::Checkbox("Display headers", &display_headers);
         ImGui::CheckboxFlags("ImGuiTableFlags_PadOuterX", &flags, ImGuiTableFlags_PadOuterX);
-        ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBody", &flags, ImGuiTableFlags_NoBordersInBody); ImGui::SameLine(); HelpMarker("Disable vertical borders in columns Body (borders will always appear in Headers)");
+        ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBody", &flags, ImGuiTableFlags_NoBordersInBody); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableVerticalBordersInColumnsBodyBordersWillAlways);
         PopStyleCompact();
 
         if (ImGui::BeginTable("table1", 3, flags))
@@ -6273,8 +6204,7 @@ static void DemoWindowTables()
         ImGui::CheckboxFlags("ImGuiTableFlags_Resizable", &flags, ImGuiTableFlags_Resizable);
         ImGui::CheckboxFlags("ImGuiTableFlags_BordersV", &flags, ImGuiTableFlags_BordersV);
         ImGui::SameLine(); HelpMarker(
-            "Using the _Resizable flag automatically enables the _BordersInnerV flag as well, "
-            "this is why the resize borders are still showing when unchecking this.");
+            SvImGui::Tooltips::Demo::UsingTheResizableFlagAutomaticallyEnablesTheBordersInnerVFlag);
         PopStyleCompact();
 
         if (ImGui::BeginTable("table1", 3, flags))
@@ -6303,9 +6233,7 @@ static void DemoWindowTables()
         // If there is not enough available width to fit all columns, they will however be resized down.
         // FIXME-TABLE: Providing a stretch-on-init would make sense especially for tables which don't have saved settings
         HelpMarker(
-            "Using _Resizable + _SizingFixedFit flags.\n"
-            "Fixed-width columns generally makes more sense if you want to use horizontal scrolling.\n\n"
-            "Double-click a column border to auto-fit the column to its contents.");
+            SvImGui::Tooltips::Demo::UsingResizableSizingFixedFitFlagsFixedWidthColumnsGenerallyMakes);
         PushStyleCompact();
         static ImGuiTableFlags flags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV | ImGuiTableFlags_ContextMenuInBody;
         ImGui::CheckboxFlags("ImGuiTableFlags_NoHostExtendX", &flags, ImGuiTableFlags_NoHostExtendX);
@@ -6333,8 +6261,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Resizable, mixed");
         HelpMarker(
-            "Using TableSetupColumn() to alter resizing policy on a per-column basis.\n\n"
-            "When combining Fixed and Stretch columns, generally you only want one, maybe two trailing columns to use _WidthStretch.");
+            SvImGui::Tooltips::Demo::UsingTableSetupColumnToAlterResizingPolicyOnAPer);
         static ImGuiTableFlags flags = ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable;
 
         if (ImGui::BeginTable("table1", 3, flags))
@@ -6383,15 +6310,14 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Reorderable, hideable, with headers");
         HelpMarker(
-            "Click and drag column headers to reorder columns.\n\n"
-            "Right-click on a header to open a context menu.");
+            SvImGui::Tooltips::Demo::ClickAndDragColumnHeadersToReorderColumnsRight);
         static ImGuiTableFlags flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV;
         PushStyleCompact();
         ImGui::CheckboxFlags("ImGuiTableFlags_Resizable", &flags, ImGuiTableFlags_Resizable);
         ImGui::CheckboxFlags("ImGuiTableFlags_Reorderable", &flags, ImGuiTableFlags_Reorderable);
         ImGui::CheckboxFlags("ImGuiTableFlags_Hideable", &flags, ImGuiTableFlags_Hideable);
         ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBody", &flags, ImGuiTableFlags_NoBordersInBody);
-        ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBodyUntilResize", &flags, ImGuiTableFlags_NoBordersInBodyUntilResize); ImGui::SameLine(); HelpMarker("Disable vertical borders in columns Body until hovered for resize (borders will always appear in Headers)");
+        ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBodyUntilResize", &flags, ImGuiTableFlags_NoBordersInBodyUntilResize); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableVerticalBordersInColumnsBodyUntilHoveredFor);
         ImGui::CheckboxFlags("ImGuiTableFlags_HighlightHoveredColumn", &flags, ImGuiTableFlags_HighlightHoveredColumn);
         PopStyleCompact();
 
@@ -6445,24 +6371,17 @@ static void DemoWindowTables()
         // First example: showcase use of padding flags and effect of BorderOuterV/BorderInnerV on X padding.
         // We don't expose BorderOuterH/BorderInnerH here because they have no effect on X padding.
         HelpMarker(
-            "We often want outer padding activated when any using features which makes the edges of a column visible:\n"
-            "e.g.:\n"
-            "- BorderOuterV\n"
-            "- any form of row selection\n"
-            "Because of this, activating BorderOuterV sets the default to PadOuterX. "
-            "Using PadOuterX or NoPadOuterX you can override the default.\n\n"
-            "Actual padding values are using style.CellPadding.\n\n"
-            "In this demo we don't show horizontal borders to emphasize how they don't affect default horizontal padding.");
+            SvImGui::Tooltips::Demo::WeOftenWantOuterPaddingActivatedWhenAnyUsing);
 
         ImGui::PushID("flags1");
         static ImGuiTableFlags flags1 = ImGuiTableFlags_BordersV;
         PushStyleCompact();
         ImGui::CheckboxFlags("ImGuiTableFlags_PadOuterX", &flags1, ImGuiTableFlags_PadOuterX);
-        ImGui::SameLine(); HelpMarker("Enable outer-most padding (default if ImGuiTableFlags_BordersOuterV is set)");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableOuterMostPaddingDefaultIfImGuiTableFlagsBordersOuterVIs);
         ImGui::CheckboxFlags("ImGuiTableFlags_NoPadOuterX", &flags1, ImGuiTableFlags_NoPadOuterX);
-        ImGui::SameLine(); HelpMarker("Disable outer-most padding (default if ImGuiTableFlags_BordersOuterV is not set)");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableOuterMostPaddingDefaultIfImGuiTableFlagsBordersOuterVIs);
         ImGui::CheckboxFlags("ImGuiTableFlags_NoPadInnerX", &flags1, ImGuiTableFlags_NoPadInnerX);
-        ImGui::SameLine(); HelpMarker("Disable inner padding between columns (double inner padding if BordersOuterV is on, single inner padding if BordersOuterV is off)");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableInnerPaddingBetweenColumnsDoubleInnerPaddingIf);
         ImGui::CheckboxFlags("ImGuiTableFlags_BordersOuterV", &flags1, ImGuiTableFlags_BordersOuterV);
         ImGui::CheckboxFlags("ImGuiTableFlags_BordersInnerV", &flags1, ImGuiTableFlags_BordersInnerV);
         ImGui::CheckboxFlags("ImGuiTableFlags_BordersH", &flags1, ImGuiTableFlags_BordersH);
@@ -6506,7 +6425,7 @@ static void DemoWindowTables()
 
         // Second example: set style.CellPadding to (0.0) or a custom value.
         // FIXME-TABLE: Vertical border effectively not displayed the same way as horizontal one...
-        HelpMarker("Setting style.CellPadding to (0,0) or a custom value.");
+        HelpMarker(SvImGui::Tooltips::Demo::SettingStyleCellPaddingTo00OrACustom);
         static ImGuiTableFlags flags2 = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg;
         static ImVec2 cell_padding(0.0f, 0.0f);
         static bool show_widget_frame_bg = false;
@@ -6604,8 +6523,7 @@ static void DemoWindowTables()
         ImGui::TextUnformatted("Advanced");
         ImGui::SameLine();
         HelpMarker(
-            "This section allows you to interact and see the effect of various sizing policies "
-            "depending on whether Scroll is enabled and the contents of your columns.");
+            SvImGui::Tooltips::Demo::ThisSectionAllowsYouToInteractAndSeeThe);
 
         enum ContentsType { CT_ShowWidth, CT_ShortText, CT_LongText, CT_Button, CT_FillButton, CT_InputText };
         static ImGuiTableFlags flags = ImGuiTableFlags_ScrollY | ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable;
@@ -6621,13 +6539,12 @@ static void DemoWindowTables()
         {
             ImGui::SameLine();
             HelpMarker(
-                "Be mindful that using right-alignment (e.g. size.x = -FLT_MIN) creates a feedback loop "
-                "where contents width can feed into auto-column width can feed into contents width.");
+                SvImGui::Tooltips::Demo::BeMindfulThatUsingRightAlignmentEGSize);
         }
         ImGui::DragInt("Columns", &column_count, 0.1f, 1, 64, "%d", ImGuiSliderFlags_AlwaysClamp);
         ImGui::CheckboxFlags("ImGuiTableFlags_Resizable", &flags, ImGuiTableFlags_Resizable);
         ImGui::CheckboxFlags("ImGuiTableFlags_PreciseWidths", &flags, ImGuiTableFlags_PreciseWidths);
-        ImGui::SameLine(); HelpMarker("Disable distributing remainder width to stretched columns (width allocation on a 100-wide table with 3 columns: Without this flag: 33,33,34. With this flag: 33,33,33). With larger number of columns, resizing will appear to be less smooth.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableDistributingRemainderWidthToStretchedColumnsWidthAllocation);
         ImGui::CheckboxFlags("ImGuiTableFlags_ScrollX", &flags, ImGuiTableFlags_ScrollX);
         ImGui::CheckboxFlags("ImGuiTableFlags_ScrollY", &flags, ImGuiTableFlags_ScrollY);
         ImGui::CheckboxFlags("ImGuiTableFlags_NoClip", &flags, ImGuiTableFlags_NoClip);
@@ -6669,8 +6586,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Vertical scrolling, with clipping");
         HelpMarker(
-            "Here we activate ScrollY, which will create a child window container to allow hosting scrollable contents.\n\n"
-            "We also demonstrate using ImGuiListClipper to virtualize the submission of many items.");
+            SvImGui::Tooltips::Demo::HereWeActivateScrollYWhichWillCreateAChild);
         static ImGuiTableFlags flags = ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV | ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable;
 
         PushStyleCompact();
@@ -6714,11 +6630,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Horizontal scrolling");
         HelpMarker(
-            "When ScrollX is enabled, the default sizing policy becomes ImGuiTableFlags_SizingFixedFit, "
-            "as automatically stretching columns doesn't make much sense with horizontal scrolling.\n\n"
-            "Also note that as of the current version, you will almost always want to enable ScrollY along with ScrollX, "
-            "because the container window won't automatically extend vertically to fix contents "
-            "(this may be improved in future versions).");
+            SvImGui::Tooltips::Demo::WhenScrollXIsEnabledTheDefaultSizingPolicyBecomes);
         static ImGuiTableFlags flags = ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_BordersV | ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable;
         static int freeze_cols = 1;
         static int freeze_rows = 1;
@@ -6773,10 +6685,7 @@ static void DemoWindowTables()
         ImGui::TextUnformatted("Stretch + ScrollX");
         ImGui::SameLine();
         HelpMarker(
-            "Showcase using Stretch columns + ScrollX together: "
-            "this is rather unusual and only makes sense when specifying an 'inner_width' for the table!\n"
-            "Without an explicit value, inner_width is == outer_size.x and therefore using Stretch columns "
-            "along with ScrollX doesn't make sense.");
+            SvImGui::Tooltips::Demo::ShowcaseUsingStretchColumnsScrollXTogetherThisIsRather);
         static ImGuiTableFlags flags2 = ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersOuter | ImGuiTableFlags_RowBg | ImGuiTableFlags_ContextMenuInBody;
         static float inner_width = 1000.0f;
         PushStyleCompact();
@@ -6879,7 +6788,7 @@ static void DemoWindowTables()
     if (ImGui::TreeNode("Columns widths"))
     {
         IMGUI_DEMO_MARKER("Tables/Columns widths");
-        HelpMarker("Using TableSetupColumn() to setup default width.");
+        HelpMarker(SvImGui::Tooltips::Demo::UsingTableSetupColumnToSetupDefaultWidth);
 
         static ImGuiTableFlags flags1 = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBodyUntilResize;
         PushStyleCompact();
@@ -6921,8 +6830,7 @@ static void DemoWindowTables()
         }
 
         HelpMarker(
-            "Using TableSetupColumn() to setup explicit width.\n\nUnless _NoKeepColumnsVisible is set, "
-            "fixed columns with set width may still be shrunk down if there's not enough space in the host.");
+            SvImGui::Tooltips::Demo::UsingTableSetupColumnToSetupExplicitWidthUnlessNoKeepColumnsVisibleIs);
 
         static ImGuiTableFlags flags3 = ImGuiTableFlags_None;
         PushStyleCompact();
@@ -6960,7 +6868,7 @@ static void DemoWindowTables()
     if (ImGui::TreeNode("Nested tables"))
     {
         IMGUI_DEMO_MARKER("Tables/Nested tables");
-        HelpMarker("This demonstrates embedding a table into another table cell.");
+        HelpMarker(SvImGui::Tooltips::Demo::ThisDemonstratesEmbeddingATableIntoAnotherTableCell);
 
         if (ImGui::BeginTable("table_nested1", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable))
         {
@@ -7006,9 +6914,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Row height");
         HelpMarker(
-            "You can pass a 'min_row_height' to TableNextRow().\n\nRows are padded with 'style.CellPadding.y' on top and bottom, "
-            "so effectively the minimum row height will always be >= 'style.CellPadding.y * 2.0f'.\n\n"
-            "We cannot honor a _maximum_ row height as that would require a unique clipping rectangle per row.");
+            SvImGui::Tooltips::Demo::YouCanPassAMinRowHeightToTableNextRow);
         if (ImGui::BeginTable("table_row_height", 1, ImGuiTableFlags_Borders))
         {
             for (int row = 0; row < 8; row++)
@@ -7022,9 +6928,7 @@ static void DemoWindowTables()
         }
 
         HelpMarker(
-            "Showcase using SameLine(0,0) to share Current Line Height between cells.\n\n"
-            "Please note that Tables Row Height is not the same thing as Current Line Height, "
-            "as a table cell may contains multiple lines.");
+            SvImGui::Tooltips::Demo::ShowcaseUsingSameLine00ToShareCurrentLine);
         if (ImGui::BeginTable("table_share_lineheight", 2, ImGuiTableFlags_Borders))
         {
             ImGui::TableNextRow();
@@ -7045,7 +6949,7 @@ static void DemoWindowTables()
             ImGui::EndTable();
         }
 
-        HelpMarker("Showcase altering CellPadding.y between rows. Note that CellPadding.x is locked for the entire table.");
+        HelpMarker(SvImGui::Tooltips::Demo::ShowcaseAlteringCellPaddingYBetweenRowsNoteThatCellPadding);
         if (ImGui::BeginTable("table_changing_cellpadding_y", 1, ImGuiTableFlags_Borders))
         {
             ImGuiStyle& style = ImGui::GetStyle();
@@ -7077,9 +6981,9 @@ static void DemoWindowTables()
         PushStyleCompact();
         static ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ContextMenuInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoHostExtendX;
         ImGui::CheckboxFlags("ImGuiTableFlags_NoHostExtendX", &flags, ImGuiTableFlags_NoHostExtendX);
-        ImGui::SameLine(); HelpMarker("Make outer width auto-fit to columns, overriding outer_size.x value.\n\nOnly available when ScrollX/ScrollY are disabled and Stretch columns are not used.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MakeOuterWidthAutoFitToColumnsOverridingOuter);
         ImGui::CheckboxFlags("ImGuiTableFlags_NoHostExtendY", &flags, ImGuiTableFlags_NoHostExtendY);
-        ImGui::SameLine(); HelpMarker("Make outer height stop exactly at outer_size.y (prevent auto-extending table past the limit).\n\nOnly available when ScrollX/ScrollY are disabled. Data below the limit will be clipped and not visible.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MakeOuterHeightStopExactlyAtOuterSizeY);
         PopStyleCompact();
 
         ImVec2 outer_size = ImVec2(0.0f, TEXT_BASE_HEIGHT * 5.5f);
@@ -7147,10 +7051,10 @@ static void DemoWindowTables()
         PushStyleCompact();
         ImGui::CheckboxFlags("ImGuiTableFlags_Borders", &flags, ImGuiTableFlags_Borders);
         ImGui::CheckboxFlags("ImGuiTableFlags_RowBg", &flags, ImGuiTableFlags_RowBg);
-        ImGui::SameLine(); HelpMarker("ImGuiTableFlags_RowBg automatically sets RowBg0 to alternative colors pulled from the Style.");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ImGuiTableFlagsRowBgAutomaticallySetsRowBg0ToAlternativeColorsPulled);
         ImGui::Combo("row bg type", (int*)&row_bg_type, "None\0Red\0Gradient\0");
-        ImGui::Combo("row bg target", (int*)&row_bg_target, "RowBg0\0RowBg1\0"); ImGui::SameLine(); HelpMarker("Target RowBg0 to override the alternating odd/even colors,\nTarget RowBg1 to blend with them.");
-        ImGui::Combo("cell bg type", (int*)&cell_bg_type, "None\0Blue\0"); ImGui::SameLine(); HelpMarker("We are colorizing cells to B1->C2 here.");
+        ImGui::Combo("row bg target", (int*)&row_bg_target, "RowBg0\0RowBg1\0"); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::TargetRowBg0ToOverrideTheAlternatingOddEvenColors);
+        ImGui::Combo("cell bg type", (int*)&cell_bg_type, "None\0Blue\0"); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WeAreColorizingCellsToB1C2Here);
         IM_ASSERT(row_bg_type >= 0 && row_bg_type <= 2);
         IM_ASSERT(row_bg_target >= 0 && row_bg_target <= 1);
         IM_ASSERT(cell_bg_type >= 0 && cell_bg_type <= 1);
@@ -7204,9 +7108,9 @@ static void DemoWindowTables()
         ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanLabelWidth",  &tree_node_flags_base, ImGuiTreeNodeFlags_SpanLabelWidth);
         ImGui::CheckboxFlags("ImGuiTreeNodeFlags_SpanAllColumns", &tree_node_flags_base, ImGuiTreeNodeFlags_SpanAllColumns);
         ImGui::CheckboxFlags("ImGuiTreeNodeFlags_LabelSpanAllColumns", &tree_node_flags_base, ImGuiTreeNodeFlags_LabelSpanAllColumns);
-        ImGui::SameLine(); HelpMarker("Useful if you know that you aren't displaying contents in other columns");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::UsefulIfYouKnowThatYouArenTDisplaying);
 
-        HelpMarker("See \"Columns flags\" section to configure how indentation is applied to individual columns.");
+        HelpMarker(SvImGui::Tooltips::Demo::SeeColumnsFlagsSectionToConfigureHowIndentationIs);
         if (ImGui::BeginTable("3ways", 3, table_flags))
         {
             // The first column will use the default _WidthStretch when ScrollX is Off and _WidthFixed when ScrollX is On
@@ -7286,9 +7190,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Item width");
         HelpMarker(
-            "Showcase using PushItemWidth() and how it is preserved on a per-column basis.\n\n"
-            "Note that on auto-resizing non-resizable fixed columns, querying the content width for "
-            "e.g. right-alignment doesn't make sense.");
+            SvImGui::Tooltips::Demo::ShowcaseUsingPushItemWidthAndHowItIsPreservedOn);
         if (ImGui::BeginTable("table_item_width", 3, ImGuiTableFlags_Borders))
         {
             ImGui::TableSetupColumn("small");
@@ -7409,7 +7311,7 @@ static void DemoWindowTables()
         if (ImGui::TreeNode("Style settings"))
         {
             ImGui::SameLine();
-            HelpMarker("Giving access to some ImGuiStyle value in this demo for convenience.");
+            HelpMarker(SvImGui::Tooltips::Demo::GivingAccessToSomeImGuiStyleValueInThisDemo);
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8);
             ImGui::SliderAngle("style.TableAngledHeadersAngle", &ImGui::GetStyle().TableAngledHeadersAngle, -50.0f, +50.0f);
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8);
@@ -7455,8 +7357,7 @@ static void DemoWindowTables()
     {
         IMGUI_DEMO_MARKER("Tables/Context menus");
         HelpMarker(
-            "By default, right-clicking over a TableHeadersRow()/TableHeader() line will open the default context-menu.\n"
-            "Using ImGuiTableFlags_ContextMenuInBody we also allow right-clicking over columns body.");
+            SvImGui::Tooltips::Demo::ByDefaultRightClickingOverATableHeadersRowTableHeaderLine);
         static ImGuiTableFlags flags1 = ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable | ImGuiTableFlags_Borders | ImGuiTableFlags_ContextMenuInBody;
 
         PushStyleCompact();
@@ -7494,8 +7395,7 @@ static void DemoWindowTables()
         // [2.2] Right-click on the ".." to open a custom popup
         // [2.3] Right-click in columns to open another custom popup
         HelpMarker(
-            "Demonstrate mixing table context menu (over header), item context button (over button) "
-            "and custom per-column context menu (over column body).");
+            SvImGui::Tooltips::Demo::DemonstrateMixingTableContextMenuOverHeaderItemContext);
         ImGuiTableFlags flags2 = ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable | ImGuiTableFlags_Borders;
         if (ImGui::BeginTable("table_context_menu_2", COLUMNS_COUNT, flags2))
         {
@@ -7565,7 +7465,7 @@ static void DemoWindowTables()
     if (ImGui::TreeNode("Synced instances"))
     {
         IMGUI_DEMO_MARKER("Tables/Synced instances");
-        HelpMarker("Multiple tables with the same identifier will share their settings, width, visibility, order etc.");
+        HelpMarker(SvImGui::Tooltips::Demo::MultipleTablesWithTheSameIdentifierWillShareTheir);
 
         static ImGuiTableFlags flags = ImGuiTableFlags_Resizable | ImGuiTableFlags_Reorderable | ImGuiTableFlags_Hideable | ImGuiTableFlags_Borders | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoSavedSettings;
         ImGui::CheckboxFlags("ImGuiTableFlags_Resizable", &flags, ImGuiTableFlags_Resizable);
@@ -7630,9 +7530,9 @@ static void DemoWindowTables()
             | ImGuiTableFlags_ScrollY;
         PushStyleCompact();
         ImGui::CheckboxFlags("ImGuiTableFlags_SortMulti", &flags, ImGuiTableFlags_SortMulti);
-        ImGui::SameLine(); HelpMarker("When sorting is enabled: hold shift when clicking headers to sort on multiple column. TableGetSortSpecs() may return specs where (SpecsCount > 1).");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenSortingIsEnabledHoldShiftWhenClickingHeaders);
         ImGui::CheckboxFlags("ImGuiTableFlags_SortTristate", &flags, ImGuiTableFlags_SortTristate);
-        ImGui::SameLine(); HelpMarker("When sorting is enabled: allow no sorting, disable default sorting. TableGetSortSpecs() may return specs where (SpecsCount == 0).");
+        ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenSortingIsEnabledAllowNoSortingDisableDefault);
         PopStyleCompact();
 
         if (ImGui::BeginTable("table_sorting", 4, flags, ImVec2(0.0f, TEXT_BASE_HEIGHT * 15), 0.0f))
@@ -7741,25 +7641,25 @@ static void DemoWindowTables()
                 ImGui::CheckboxFlags("ImGuiTableFlags_BordersH", &flags, ImGuiTableFlags_BordersH);
                 ImGui::CheckboxFlags("ImGuiTableFlags_BordersOuterH", &flags, ImGuiTableFlags_BordersOuterH);
                 ImGui::CheckboxFlags("ImGuiTableFlags_BordersInnerH", &flags, ImGuiTableFlags_BordersInnerH);
-                ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBody", &flags, ImGuiTableFlags_NoBordersInBody); ImGui::SameLine(); HelpMarker("Disable vertical borders in columns Body (borders will always appear in Headers)");
-                ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBodyUntilResize", &flags, ImGuiTableFlags_NoBordersInBodyUntilResize); ImGui::SameLine(); HelpMarker("Disable vertical borders in columns Body until hovered for resize (borders will always appear in Headers)");
+                ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBody", &flags, ImGuiTableFlags_NoBordersInBody); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableVerticalBordersInColumnsBodyBordersWillAlways);
+                ImGui::CheckboxFlags("ImGuiTableFlags_NoBordersInBodyUntilResize", &flags, ImGuiTableFlags_NoBordersInBodyUntilResize); ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableVerticalBordersInColumnsBodyUntilHoveredFor);
                 ImGui::TreePop();
             }
 
             if (ImGui::TreeNodeEx("Sizing:", ImGuiTreeNodeFlags_DefaultOpen))
             {
                 EditTableSizingFlags(&flags);
-                ImGui::SameLine(); HelpMarker("In the Advanced demo we override the policy of each column so those table-wide settings have less effect that typical.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::InTheAdvancedDemoWeOverrideThePolicyOf);
                 ImGui::CheckboxFlags("ImGuiTableFlags_NoHostExtendX", &flags, ImGuiTableFlags_NoHostExtendX);
-                ImGui::SameLine(); HelpMarker("Make outer width auto-fit to columns, overriding outer_size.x value.\n\nOnly available when ScrollX/ScrollY are disabled and Stretch columns are not used.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MakeOuterWidthAutoFitToColumnsOverridingOuter);
                 ImGui::CheckboxFlags("ImGuiTableFlags_NoHostExtendY", &flags, ImGuiTableFlags_NoHostExtendY);
-                ImGui::SameLine(); HelpMarker("Make outer height stop exactly at outer_size.y (prevent auto-extending table past the limit).\n\nOnly available when ScrollX/ScrollY are disabled. Data below the limit will be clipped and not visible.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::MakeOuterHeightStopExactlyAtOuterSizeY);
                 ImGui::CheckboxFlags("ImGuiTableFlags_NoKeepColumnsVisible", &flags, ImGuiTableFlags_NoKeepColumnsVisible);
-                ImGui::SameLine(); HelpMarker("Only available if ScrollX is disabled.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OnlyAvailableIfScrollXIsDisabled);
                 ImGui::CheckboxFlags("ImGuiTableFlags_PreciseWidths", &flags, ImGuiTableFlags_PreciseWidths);
-                ImGui::SameLine(); HelpMarker("Disable distributing remainder width to stretched columns (width allocation on a 100-wide table with 3 columns: Without this flag: 33,33,34. With this flag: 33,33,33). With larger number of columns, resizing will appear to be less smooth.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableDistributingRemainderWidthToStretchedColumnsWidthAllocation);
                 ImGui::CheckboxFlags("ImGuiTableFlags_NoClip", &flags, ImGuiTableFlags_NoClip);
-                ImGui::SameLine(); HelpMarker("Disable clipping rectangle for every individual columns (reduce draw command count, items will be able to overflow into other columns). Generally incompatible with ScrollFreeze options.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::DisableClippingRectangleForEveryIndividualColumnsReduceDraw);
                 ImGui::TreePop();
             }
 
@@ -7787,9 +7687,9 @@ static void DemoWindowTables()
             if (ImGui::TreeNodeEx("Sorting:", ImGuiTreeNodeFlags_DefaultOpen))
             {
                 ImGui::CheckboxFlags("ImGuiTableFlags_SortMulti", &flags, ImGuiTableFlags_SortMulti);
-                ImGui::SameLine(); HelpMarker("When sorting is enabled: hold shift when clicking headers to sort on multiple column. TableGetSortSpecs() may return specs where (SpecsCount > 1).");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenSortingIsEnabledHoldShiftWhenClickingHeaders);
                 ImGui::CheckboxFlags("ImGuiTableFlags_SortTristate", &flags, ImGuiTableFlags_SortTristate);
-                ImGui::SameLine(); HelpMarker("When sorting is enabled: allow no sorting, disable default sorting. TableGetSortSpecs() may return specs where (SpecsCount == 0).");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::WhenSortingIsEnabledAllowNoSortingDisableDefault);
                 ImGui::TreePop();
             }
 
@@ -7798,7 +7698,7 @@ static void DemoWindowTables()
                 ImGui::Checkbox("show_headers", &show_headers);
                 ImGui::CheckboxFlags("ImGuiTableFlags_HighlightHoveredColumn", &flags, ImGuiTableFlags_HighlightHoveredColumn);
                 ImGui::CheckboxFlags("ImGuiTableColumnFlags_AngledHeader", &columns_base_flags, ImGuiTableColumnFlags_AngledHeader);
-                ImGui::SameLine(); HelpMarker("Enable AngledHeader on all columns. Best enabled on selected narrow columns (see \"Angled headers\" section of the demo).");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::EnableAngledHeaderOnAllColumnsBestEnabledOnSelected);
                 ImGui::TreePop();
             }
 
@@ -7810,18 +7710,14 @@ static void DemoWindowTables()
                 ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
                 ImGui::Checkbox("outer_size", &outer_size_enabled);
                 ImGui::SameLine();
-                HelpMarker("If scrolling is disabled (ScrollX and ScrollY not set):\n"
-                    "- The table is output directly in the parent window.\n"
-                    "- OuterSize.x < 0.0f will right-align the table.\n"
-                    "- OuterSize.x = 0.0f will narrow fit the table unless there are any Stretch columns.\n"
-                    "- OuterSize.y then becomes the minimum size for the table, which will extend vertically if there are more rows (unless NoHostExtendY is set).");
+                HelpMarker(SvImGui::Tooltips::Demo::IfScrollingIsDisabledScrollXAndScrollYNotSet);
 
                 // From a user point of view we will tend to use 'inner_width' differently depending on whether our table is embedding scrolling.
                 // To facilitate toying with this demo we will actually pass 0.0f to the BeginTable() when ScrollX is disabled.
                 ImGui::DragFloat("inner_width (when ScrollX active)", &inner_width_with_scroll, 1.0f, 0.0f, FLT_MAX);
 
                 ImGui::DragFloat("row_min_height", &row_min_height, 1.0f, 0.0f, FLT_MAX);
-                ImGui::SameLine(); HelpMarker("Specify height of the Selectable item.");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::SpecifyHeightOfTheSelectableItem);
 
                 ImGui::DragInt("items_count", &items_count, 0.1f, 0, 9999);
                 ImGui::Combo("items_type (first column)", &contents_type, contents_type_names, IM_COUNTOF(contents_type_names));
@@ -8016,7 +7912,7 @@ static void DemoWindowColumns()
 {
     bool open = ImGui::TreeNode("Legacy Columns API");
     ImGui::SameLine();
-    HelpMarker("Columns() is an old API! Prefer using the more flexible and powerful BeginTable() API!");
+    HelpMarker(SvImGui::Tooltips::Demo::ColumnsIsAnOldAPIPreferUsingTheMore);
     if (!open)
         return;
 
@@ -8232,9 +8128,7 @@ static void DemoWindowInputs()
         bool inputs_opened = ImGui::TreeNode("Inputs");
         ImGui::SameLine();
         HelpMarker(
-            "This is a simplified view. See more detailed input state:\n"
-            "- in 'Tools->Metrics/Debugger->Inputs'.\n"
-            "- in 'Tools->Debug Log->IO'.");
+            SvImGui::Tooltips::Demo::ThisIsASimplifiedViewSeeMoreDetailedInput);
         if (inputs_opened)
         {
             IMGUI_DEMO_MARKER("Inputs & Focus/Inputs");
@@ -8267,12 +8161,7 @@ static void DemoWindowInputs()
         bool outputs_opened = ImGui::TreeNode("Outputs");
         ImGui::SameLine();
         HelpMarker(
-            "The value of io.WantCaptureMouse and io.WantCaptureKeyboard are normally set by Dear ImGui "
-            "to instruct your application of how to route inputs. Typically, when a value is true, it means "
-            "Dear ImGui wants the corresponding inputs and we expect the underlying application to ignore them.\n\n"
-            "The most typical case is: when hovering a window, Dear ImGui set io.WantCaptureMouse to true, "
-            "and underlying application should ignore mouse inputs (in practice there are many and more subtle "
-            "rules leading to how those flags are set).");
+            SvImGui::Tooltips::Demo::TheValueOfIoWantCaptureMouseAndIoWantCaptureKeyboardAre);
         if (outputs_opened)
         {
             IMGUI_DEMO_MARKER("Inputs & Focus/Outputs");
@@ -8287,9 +8176,7 @@ static void DemoWindowInputs()
             if (ImGui::TreeNode("WantCapture override"))
             {
                 HelpMarker(
-                    "Hovering the colored canvas will override io.WantCaptureXXX fields.\n"
-                    "Notice how normally (when set to none), the value of io.WantCaptureKeyboard would be false when hovering "
-                    "and true when clicking.");
+                    SvImGui::Tooltips::Demo::HoveringTheColoredCanvasWillOverrideIoWantCaptureXXXFields);
                 static int capture_override_mouse = -1;
                 static int capture_override_keyboard = -1;
                 const char* capture_override_desc[] = { "None", "Set to false", "Set to true" };
@@ -8427,9 +8314,7 @@ static void DemoWindowInputs()
 
             ImGui::Text("Hover to see mouse cursors:");
             ImGui::SameLine(); HelpMarker(
-                "Your application can render a different mouse cursor based on what ImGui::GetMouseCursor() returns. "
-                "If software cursor rendering (io.MouseDrawCursor) is set ImGui will draw the right cursor for you, "
-                "otherwise your backend needs to handle it.");
+                SvImGui::Tooltips::Demo::YourApplicationCanRenderADifferentMouseCursorBased);
             for (int i = 0; i < ImGuiMouseCursor_COUNT; i++)
             {
                 char label[32];
@@ -8451,7 +8336,7 @@ static void DemoWindowInputs()
             ImGui::InputText("3", buf, IM_COUNTOF(buf));
             ImGui::PushItemFlag(ImGuiItemFlags_NoTabStop, true);
             ImGui::InputText("4 (tab skip)", buf, IM_COUNTOF(buf));
-            ImGui::SameLine(); HelpMarker("Item won't be cycled through when using TAB or Shift+Tab.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ItemWonTBeCycledThroughWhenUsingTAB);
             ImGui::PopItemFlag();
             ImGui::InputText("5", buf, IM_COUNTOF(buf));
             ImGui::TreePop();
@@ -8478,7 +8363,7 @@ static void DemoWindowInputs()
             if (focus_3) ImGui::SetKeyboardFocusHere();
             ImGui::InputText("3 (tab skip)", buf, IM_COUNTOF(buf));
             if (ImGui::IsItemActive()) has_focus = 3;
-            ImGui::SameLine(); HelpMarker("Item won't be cycled through when using TAB or Shift+Tab.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ItemWonTBeCycledThroughWhenUsingTAB);
             ImGui::PopItemFlag();
 
             if (has_focus)
@@ -8680,7 +8565,7 @@ void ImGui::ShowAboutWindow(bool* p_open)
         if (assert_maybe_disabled)
         {
             ImGui::SameLine();
-            HelpMarker("IM_ASSERT() calls assert() by default. Compiling with NDEBUG will usually strip out assert() to nothing, which is NOT recommended because we use asserts to notify of programmer mistakes!");
+            HelpMarker(SvImGui::Tooltips::Demo::IMASSERTCallsAssertByDefaultCompilingWithNDEBUG);
         }
 
         ImGui::Separator();
@@ -8837,7 +8722,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
         DragFloat("FontScaleMain", &style.FontScaleMain, 0.02f, 0.5f, 4.0f);
         BeginDisabled(GetIO().ConfigDpiScaleFonts);
         DragFloat("FontScaleDpi", &style.FontScaleDpi, 0.02f, 0.5f, 4.0f);
-        SetItemTooltip("When io.ConfigDpiScaleFonts is set, this value is automatically overwritten.");
+        SetItemTooltip(SvImGui::Tooltips::Demo::WhenIoConfigDpiScaleFontsIsSetThisValueIsAutomatically);
         EndDisabled();
 
         // Simplified Settings (expose floating-pointer border sizes as boolean representing 0.0f or 1.0f)
@@ -8858,8 +8743,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
         style = *ref;
     SameLine();
     HelpMarker(
-        "Save/Revert in local non-persistent storage. Default Colors definition are not affected. "
-        "Use \"Export\" below to save them somewhere.");
+        SvImGui::Tooltips::Demo::SaveRevertInLocalNonPersistentStorageDefaultColors);
 
     SeparatorText("Details");
     if (BeginTabBar("##tabs", ImGuiTabBarFlags_None))
@@ -8899,7 +8783,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
             SliderFloat("TabBorderSize", &style.TabBorderSize, 0.0f, max_border_size, "%.0f");
             SliderFloat("TabBarBorderSize", &style.TabBarBorderSize, 0.0f, max_border_size, "%.0f");
             SliderFloat("TabBarOverlineSize", &style.TabBarOverlineSize, 0.0f, IM_MAX(3.0f, max_border_size), "%.0f");
-            SameLine(); HelpMarker("Overline is only drawn over the selected tab when ImGuiTabBarFlags_DrawSelectedOverline is set.");
+            SameLine(); HelpMarker(SvImGui::Tooltips::Demo::OverlineIsOnlyDrawnOverTheSelectedTabWhen);
             DragFloat("TabMinWidthBase", &style.TabMinWidthBase, 0.5f, 1.0f, 500.0f, "%.0f");
             DragFloat("TabMinWidthShrink", &style.TabMinWidthShrink, 0.5f, 1.0f, 500.0f, "%0.f");
             DragFloat("TabCloseButtonMinWidthSelected", &style.TabCloseButtonMinWidthSelected, 0.5f, -1.0f, 100.0f, (style.TabCloseButtonMinWidthSelected < 0.0f) ? "%.0f (Always)" : "%.0f");
@@ -8914,7 +8798,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
             SeparatorText("Trees");
             bool combo_open = BeginCombo("TreeLinesFlags", GetTreeLinesFlagsName(style.TreeLinesFlags));
             SameLine();
-            HelpMarker("[Experimental] Tree lines may not work in all situations (e.g. using a clipper) and may incurs slight traversal overhead.\n\nImGuiTreeNodeFlags_DrawLinesFull is faster than ImGuiTreeNodeFlags_DrawLinesToNode.");
+            HelpMarker(SvImGui::Tooltips::Demo::ExperimentalTreeLinesMayNotWorkInAllSituations);
             if (combo_open)
             {
                 const ImGuiTreeNodeFlags options[] = { ImGuiTreeNodeFlags_DrawLinesNone, ImGuiTreeNodeFlags_DrawLinesFull, ImGuiTreeNodeFlags_DrawLinesToNodes };
@@ -8937,9 +8821,9 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
             SliderFloat("ColorMarkerSize", &style.ColorMarkerSize, 0.0f, 8.0f, "%.0f");
             Combo("ColorButtonPosition", (int*)&style.ColorButtonPosition, "Left\0Right\0");
             SliderFloat2("ButtonTextAlign", (float*)&style.ButtonTextAlign, 0.0f, 1.0f, "%.2f");
-            SameLine(); HelpMarker("Alignment applies when a button is larger than its text content.");
+            SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AlignmentAppliesWhenAButtonIsLargerThanIts);
             SliderFloat2("SelectableTextAlign", (float*)&style.SelectableTextAlign, 0.0f, 1.0f, "%.2f");
-            SameLine(); HelpMarker("Alignment applies when a selectable is larger than its text content.");
+            SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AlignmentAppliesWhenASelectableIsLargerThanIts);
             SliderFloat("SeparatorSize", &style.SeparatorSize, 0.0f, 10.0f, "%.0f");
             SliderFloat("SeparatorTextBorderSize", &style.SeparatorTextBorderSize, 0.0f, 10.0f, "%.0f");
             SliderFloat2("SeparatorTextAlign", (float*)&style.SeparatorTextAlign, 0.0f, 1.0f, "%.2f");
@@ -8971,8 +8855,8 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
                 }
 
             SeparatorText("Misc");
-            SliderFloat2("DisplayWindowPadding", (float*)&style.DisplayWindowPadding, 0.0f, 30.0f, "%.0f"); SameLine(); HelpMarker("Apply to regular windows: amount which we enforce to keep visible when moving near edges of your screen.");
-            SliderFloat2("DisplaySafeAreaPadding", (float*)&style.DisplaySafeAreaPadding, 0.0f, 30.0f, "%.0f"); SameLine(); HelpMarker("Apply to every windows, menus, popups, tooltips: amount where we avoid displaying contents. Adjust if you cannot see the edges of your screen (e.g. on a TV where scaling has not been configured).");
+            SliderFloat2("DisplayWindowPadding", (float*)&style.DisplayWindowPadding, 0.0f, 30.0f, "%.0f"); SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ApplyToRegularWindowsAmountWhichWeEnforceTo);
+            SliderFloat2("DisplaySafeAreaPadding", (float*)&style.DisplaySafeAreaPadding, 0.0f, 30.0f, "%.0f"); SameLine(); HelpMarker(SvImGui::Tooltips::Demo::ApplyToEveryWindowsMenusPopupsTooltipsAmountWhere);
 
             EndTabItem();
         }
@@ -9006,9 +8890,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
             if (RadioButton("Alpha",  alpha_flags == ImGuiColorEditFlags_None))              { alpha_flags = ImGuiColorEditFlags_None; } SameLine();
             if (RadioButton("Both",   alpha_flags == ImGuiColorEditFlags_AlphaPreviewHalf))  { alpha_flags = ImGuiColorEditFlags_AlphaPreviewHalf; } SameLine();
             HelpMarker(
-                "In the color list:\n"
-                "Left-click on color square to open color picker,\n"
-                "Right-click to open edit options menu.");
+                SvImGui::Tooltips::Demo::InTheColorListLeftClickOnColorSquare);
 
             static ImGuiTextFilter filter;
             SetNextItemWidth(-FLT_MIN);
@@ -9026,7 +8908,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
 #ifndef IMGUI_DISABLE_DEBUG_TOOLS
                 if (Button("?"))
                     DebugFlashStyleColor((ImGuiCol)i);
-                SetItemTooltip("Flash given color to identify places where it is used.");
+                SetItemTooltip(SvImGui::Tooltips::Demo::FlashGivenColorToIdentifyPlacesWhereItIs);
                 SameLine();
 #endif
                 ColorEdit4("##color", (float*)&style.Colors[i], ImGuiColorEditFlags_AlphaBar | alpha_flags);
@@ -9080,7 +8962,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
         {
             Checkbox("Anti-aliased lines", &style.AntiAliasedLines);
             SameLine();
-            HelpMarker("When disabling anti-aliasing lines, you'll probably want to disable borders in your style as well.");
+            HelpMarker(SvImGui::Tooltips::Demo::WhenDisablingAntiAliasingLinesYouLlProbablyWant);
             BeginDisabled(style.AntiAliasedLines == false);
             Checkbox("Anti-aliased line ends", &style.AntiAliasedLineEnds);
             EndDisabled();
@@ -9089,7 +8971,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
             BeginDisabled();
             Checkbox("Anti-aliased lines use texture", &style.AntiAliasedLinesUseTex);
             SameLine();
-            HelpMarker("Faster lines using texture data. Require backend to render with bilinear filtering (not point/nearest filtering).");
+            HelpMarker(SvImGui::Tooltips::Demo::FasterLinesUsingTextureDataRequireBackendToRender);
             EndDisabled();
 #endif
 
@@ -9108,10 +8990,10 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
                 SetNextWindowPos(GetCursorScreenPos());
             if (show_samples && BeginTooltip())
             {
-                TextUnformatted("(R = radius, N = approx number of segments)");
+                TextUnformatted(SvImGui::Tooltips::Demo::RRadiusNApproxNumberOfSegments);
                 Spacing();
                 ImDrawList* draw_list = GetWindowDrawList();
-                const float min_widget_width = CalcTextSize("R: MMM\nN: MMM").x;
+                const float min_widget_width = CalcTextSize(SvImGui::Tooltips::Demo::RMMMNMMM).x;
                 for (int n = 0; n < 8; n++)
                 {
                     const float RAD_MIN = 5.0f;
@@ -9121,7 +9003,7 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
                     BeginGroup();
 
                     // N is not always exact here due to how PathArcTo() function work internally
-                    Text("R: %.f\nN: %d", rad, draw_list->_CalcCircleAutoSegmentCount(rad));
+                    Text(SvImGui::Tooltips::Demo::RN, rad, draw_list->_CalcCircleAutoSegmentCount(rad));
 
                     const float canvas_width = IM_MAX(min_widget_width, rad * 2.0f);
                     const float offset_x     = floorf(canvas_width * 0.5f);
@@ -9143,10 +9025,10 @@ void ImGui::ShowStyleEditor(ImGuiStyle* ref)
                 EndTooltip();
             }
             SameLine();
-            HelpMarker("When drawing circle primitives with \"num_segments == 0\" tessellation will be calculated automatically.");
+            HelpMarker(SvImGui::Tooltips::Demo::WhenDrawingCirclePrimitivesWithNumSegments0Tessellation);
 
             DragFloat("Global Alpha", &style.Alpha, 0.005f, 0.20f, 1.0f, "%.2f"); // Not exposing zero here so user doesn't "lose" the UI (zero alpha clips all widgets). But application code could have a toggle to switch between zero and non-zero.
-            DragFloat("Disabled Alpha", &style.DisabledAlpha, 0.005f, 0.0f, 1.0f, "%.2f"); SameLine(); HelpMarker("Additional alpha multiplier for disabled items (multiply over current value of Alpha).");
+            DragFloat("Disabled Alpha", &style.DisabledAlpha, 0.005f, 0.0f, 1.0f, "%.2f"); SameLine(); HelpMarker(SvImGui::Tooltips::Demo::AdditionalAlphaMultiplierForDisabledItemsMultiplyOverCurrent);
             PopItemWidth();
 
             EndTabItem();
@@ -10455,7 +10337,7 @@ static void ShowExampleAppFullscreen(bool* p_open)
         IMGUI_DEMO_MARKER("Examples/Fullscreen window");
         ImGui::Checkbox("Use work area instead of main area", &use_work_area);
         ImGui::SameLine();
-        HelpMarker("Main Area = entire viewport,\nWork Area = entire viewport minus sections used by the main menu bars, task bars etc.\n\nEnable the main-menu bar in Examples menu to see the difference.");
+        HelpMarker(SvImGui::Tooltips::Demo::MainAreaEntireViewportWorkAreaEntireViewportMinus);
 
         ImGui::CheckboxFlags("ImGuiWindowFlags_NoBackground", &flags, ImGuiWindowFlags_NoBackground);
         ImGui::CheckboxFlags("ImGuiWindowFlags_NoDecoration", &flags, ImGuiWindowFlags_NoDecoration);
@@ -10901,9 +10783,9 @@ static void ShowExampleAppCustomRendering(bool* p_open)
             static bool draw_bg = true;
             static bool draw_fg = true;
             ImGui::Checkbox("Draw in Background draw list", &draw_bg);
-            ImGui::SameLine(); HelpMarker("The Background draw list will be rendered below every Dear ImGui windows.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::TheBackgroundDrawListWillBeRenderedBelowEvery);
             ImGui::Checkbox("Draw in Foreground draw list", &draw_fg);
-            ImGui::SameLine(); HelpMarker("The Foreground draw list will be rendered over every Dear ImGui windows.");
+            ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::TheForegroundDrawListWillBeRenderedOverEvery);
             ImVec2 window_pos = ImGui::GetWindowPos();
             ImVec2 window_size = ImGui::GetWindowSize();
             ImVec2 window_center = ImVec2(window_pos.x + window_size.x * 0.5f, window_pos.y + window_size.y * 0.5f);
@@ -11080,7 +10962,7 @@ void ShowExampleAppDockSpace(bool* p_open)
         ImGui::Checkbox("Fullscreen", &args.IsFullscreen);
         ImGui::Checkbox("Keep Window Padding", &args.KeepWindowPadding);
         ImGui::SameLine();
-        HelpMarker("This is mostly exposed to facilitate understanding that a DockSpace() is _inside_ a window.");
+        HelpMarker(SvImGui::Tooltips::Demo::ThisIsMostlyExposedToFacilitateUnderstandingThatA);
         ImGui::BeginDisabled(args.IsFullscreen == false);
         ImGui::CheckboxFlags("Flag: PassthruCentralNode",      &args.DockSpaceFlags, ImGuiDockNodeFlags_PassthruCentralNode);
         ImGui::EndDisabled();
@@ -11675,7 +11557,7 @@ struct ExampleAssetsBrowser
 
                 ImGui::SeparatorText("Layout");
                 ImGui::SliderFloat("Icon Size", &IconSize, 16.0f, 128.0f, "%.0f");
-                ImGui::SameLine(); HelpMarker("Use Ctrl+Wheel to zoom");
+                ImGui::SameLine(); HelpMarker(SvImGui::Tooltips::Demo::UseCtrlWheelToZoom);
                 ImGui::SliderInt("Icon Spacing", &IconSpacing, 0, 32);
                 ImGui::SliderInt("Icon Hit Spacing", &IconHitSpacing, 0, 32);
                 ImGui::Checkbox("Stretch Spacing", &StretchSpacing);
@@ -11822,7 +11704,7 @@ struct ExampleAssetsBrowser
                             // (we could read from selection, but it is more correct and reusable to read from payload)
                             const ImGuiPayload* payload = ImGui::GetDragDropPayload();
                             const int payload_count = (int)payload->DataSize / (int)sizeof(ImGuiID);
-                            ImGui::Text("%d assets", payload_count);
+                            ImGui::Text(SvImGui::Tooltips::Demo::Assets, payload_count);
 
                             ImGui::EndDragDropSource();
                         }

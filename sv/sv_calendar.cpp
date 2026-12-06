@@ -287,6 +287,23 @@ CalendarPeriod CalendarVisiblePeriod(const CalendarUiState& state, const Calenda
     first = std::min(first, static_cast<CalendarDay>(CivilDay(9999, 12, 31) - count + 1));
     return {first, count};
 }
+CalendarLayout CalculateCalendarLayout(CalendarView view, int days, float available_width)
+{
+    ValidateView(view);
+    if ((view == CalendarView::Week && days != 7) ||
+        (view == CalendarView::Month && days != 28) ||
+        (view == CalendarView::Quarter && days != 84 && days != 91))
+        throw std::invalid_argument("Calendar layout requires the view's fixed date count");
+    if (!std::isfinite(available_width) || available_width < 0)
+        throw std::invalid_argument("Calendar layout width must be finite and nonnegative");
+    const float day_width = view == CalendarView::Quarter ? 52.f : 130.f;
+    // Clamp in floating point before conversion, including enormous host sizes.
+    const int columns = view == CalendarView::Week ? 7 :
+        static_cast<int>(std::max(7.f, std::min(static_cast<float>(days),
+                                             std::floor(available_width / day_width))));
+    return {columns, (days + columns - 1) / columns,
+            std::max(available_width, 7 * day_width)};
+}
 std::vector<CalendarDayItems> BuildCalendarDays(const std::vector<const CalendarObject*>& objects,
                                                CalendarPeriod period, const CalendarTimeZone& zone,
                                                bool order_by_priority)
@@ -367,12 +384,12 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     if (ImGui::ArrowButton("Previous", ImGuiDir_Left))
         state.anchor = static_cast<CalendarDay>(std::max<std::int64_t>(
             CivilDay(1, 1, 1), static_cast<std::int64_t>(state.anchor) - period.days));
-    ImGui::SetItemTooltip("%s", Tooltips::Previous);
+    ImGui::SetItemTooltip(Tooltips::Core::TextFormat, Tooltips::Previous);
     ImGui::SameLine();
     if (ImGui::ArrowButton("Next", ImGuiDir_Right))
         state.anchor = static_cast<CalendarDay>(std::min<std::int64_t>(
             CivilDay(9999, 12, 31), static_cast<std::int64_t>(state.anchor) + period.days));
-    ImGui::SetItemTooltip("%s", Tooltips::Next);
+    ImGui::SetItemTooltip(Tooltips::Core::TextFormat, Tooltips::Next);
     ImGui::SameLine();
     const float control_size = ImGui::GetFrameHeight();
     if (ImGui::Button("##Today", ImVec2(control_size, control_size)))
@@ -382,7 +399,7 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     auto* controls_draw = ImGui::GetWindowDrawList();
     controls_draw->AddCircle(today_center, control_size * .26f, ImGui::GetColorU32(ImGuiCol_Text));
     controls_draw->AddCircle(today_center, control_size * .10f, ImGui::GetColorU32(ImGuiCol_Text));
-    ImGui::SetItemTooltip("%s", Tooltips::Today);
+    ImGui::SetItemTooltip(Tooltips::Core::TextFormat, Tooltips::Today);
     ImGui::SameLine();
     int view = static_cast<int>(state.view);
     ImGui::RadioButton("Week", &view, static_cast<int>(CalendarView::Week));
@@ -402,7 +419,6 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     // This frame consistently renders the view used to build the projection.
     const bool quarter = old_view == CalendarView::Quarter;
     const bool month = old_view == CalendarView::Month;
-    const int rows = period.days / 7;
     const float line = ImGui::GetTextLineHeightWithSpacing();
     const float box_height = month ? line : line * 1.5f;
     const auto padding = ImGui::GetStyle().WindowPadding;
@@ -410,9 +426,6 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
     const float min_height = quarter ? line * 2 + padding.y * 2 :
         line + (month ? 4 : 2) * (box_height + spacing.y) + padding.y * 4;
     const float height = options.size.y > 0 ? options.size.y : ImGui::GetContentRegionAvail().y;
-    const float cell_height = std::max(min_height, (height - spacing.y * (rows - 1)) / rows);
-    const float width = std::max(options.size.x > 0 ? options.size.x : ImGui::GetContentRegionAvail().x,
-                                 7 * (quarter ? 52.f : 130.f));
     if (ImGui::BeginChild("grid", ImVec2(options.size.x, std::max(80.f, height)), ImGuiChildFlags_None,
                           ImGuiWindowFlags_HorizontalScrollbar))
     {
@@ -427,10 +440,21 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
             state.grid_scroll_y = ImGui::GetScrollY();
             ImGui::MarkIniSettingsDirty();
         }
-        if (ImGui::BeginTable("days", 7, ImGuiTableFlags_SizingFixedSame, ImVec2(width, 0)))
+        const auto available = ImGui::GetContentRegionAvail();
+        const auto layout = CalculateCalendarLayout(old_view, period.days, std::max(0.f, available.x));
+        // Fixed readable heights in responsive views make total content height
+        // rows * (cell_height + spacing.y), strictly nonincreasing as width
+        // grows. Week alone fills the viewport and scrolls its object lists.
+        const float cell_height = old_view == CalendarView::Week ?
+            std::floor(std::max(min_height, available.y - spacing.y)) :
+            std::ceil(min_height);
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding,
+                            ImVec2(ImGui::GetStyle().CellPadding.x, spacing.y * .5f));
+        if (ImGui::BeginTable("days", layout.columns, ImGuiTableFlags_SizingStretchSame,
+                             ImVec2(layout.content_width, 0)))
         {
-            for (int i = 0; i < 7; ++i)
-                ImGui::TableSetupColumn("day", ImGuiTableColumnFlags_WidthFixed, width / 7 - spacing.x);
+            for (int i = 0; i < layout.columns; ++i)
+                ImGui::TableSetupColumn("day", ImGuiTableColumnFlags_WidthStretch);
             for (const auto& day : days)
             {
                 ImGui::TableNextColumn();
@@ -559,6 +583,7 @@ bool CalendarWidget(const char* label, const CalendarModel& model, const Calenda
             }
             ImGui::EndTable();
         }
+        ImGui::PopStyleVar();
     }
     ImGui::EndChild();
     ImGui::PopID();

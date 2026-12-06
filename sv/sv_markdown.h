@@ -64,6 +64,8 @@ struct MarkdownDocument {
     std::vector<MarkdownTransaction> undo, redo;
     std::function<MarkdownId()> allocateId;
 };
+// Reinitializing the same document ID preserves its application-owned editable
+// flag; initializing a different ID starts a new editable document.
 bool InitializeMarkdown(MarkdownDocument&, MarkdownId documentId, const std::string& utf8,
                         std::function<MarkdownId()> allocateId);
 bool MarkdownCanEdit(const MarkdownDocument&, const MarkdownPolicy&, bool task = false);

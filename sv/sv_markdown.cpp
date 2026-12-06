@@ -1,4 +1,5 @@
 #include "sv_markdown.h"
+#include "sv_markdown_parser.h"
 #include "md4c.h"
 #include "imgui_rich_md/third_party/stb_image.h"
 #include <algorithm>
@@ -157,7 +158,7 @@ struct Parser {
 };
 bool Parse(MarkdownDocument& d,const std::vector<MarkdownBlock>& old,
            size_t changeBegin=0,size_t changeEnd=0,ptrdiff_t delta=0) {
-    Parser p{d};MD_PARSER parser{};parser.flags=MD_FLAG_TABLES|MD_FLAG_TASKLISTS|MD_FLAG_STRIKETHROUGH|MD_FLAG_PERMISSIVEURLAUTOLINKS;
+    Parser p{d};MD_PARSER parser{};parser.flags=MarkdownParserFlags;
     parser.enter_block=Parser::Enter;parser.leave_block=Parser::Leave;parser.text=Parser::Text;
     parser.enter_span=[](MD_SPANTYPE,void*,void*){return 0;};parser.leave_span=parser.enter_span;
     if(d.source.size()>UINT_MAX||md_parse(d.source.data(),(MD_SIZE)d.source.size(),&parser,&p)||p.colorDepth)return false;
@@ -260,6 +261,7 @@ bool History(MarkdownDocument& d,const MarkdownPolicy& p,bool redo) {
 bool InitializeMarkdown(MarkdownDocument& d,MarkdownId id,const std::string& s,std::function<MarkdownId()> alloc) {
     if(!id||!alloc||!Utf8(s)||(d.id==id&&d.version==std::numeric_limits<uint64_t>::max()))return false;MarkdownDocument fresh;
     fresh.id=id;fresh.source=s;fresh.allocateId=std::move(alloc);fresh.sentinelId=fresh.allocateId();fresh.version=d.id==id?d.version+1:1;
+    if(d.id==id)fresh.editable=d.editable;
     if(!Parse(fresh,{}))return false;d=std::move(fresh);return true;
 }
 bool MarkdownCanEdit(const MarkdownDocument& d,const MarkdownPolicy& p,bool task) {
@@ -482,6 +484,7 @@ bool MergeMarkdownBlock(MarkdownDocument& d,const MarkdownPolicy& p,MarkdownId f
             size_t start=Nonblank(left,0),end=start;while(end<left.size()&&std::isdigit((unsigned char)left[end]))++end;
             if(end==start)++end;else ++end;std::string marker=left.substr(start,end-start);
             for(auto it=b.children.rbegin();it!=b.children.rend();++it)if(it->role==MarkdownBlockRole::ListItem) {
+                if(it->begin<b.begin||it->begin>=b.end)return false;
                 size_t pos=it->begin-b.begin;while(pos<right.size()&&(right[pos]==' '||right[pos]=='\t'))++pos;
                 size_t stop=pos;while(stop<right.size()&&std::isdigit((unsigned char)right[stop]))++stop;
                 if(stop==pos)++stop;else ++stop;if(stop>right.size())return false;right.replace(pos,stop-pos,marker);
@@ -611,7 +614,7 @@ struct RendererScope {
     void Install(RichMd::RawRenderHooks* hooks){previousHooks=RichMd::SetRawRenderHooks(hooks);installed=true;}
     ~RendererScope(){RichMd::SetCurrentContext(context);if(installed)RichMd::SetRawRenderHooks(previousHooks);RichMd::SetCurrentContext(previousContext);}
 };
-void DecorateEditor(const std::string& text,size_t base,const MarkdownWidgetState& state,ImGuiID id) {
+void DecorateEditor(const std::string& text,size_t base,const MarkdownWidgetState& state,ImGuiID id,ImFont* codeFont) {
     auto* parent=ImGui::GetCurrentWindow();ImGuiWindow* child=nullptr;
     for(auto* candidate:parent->DC.ChildWindows)if(candidate->ChildId==id)child=candidate;
     if(!child)return;
@@ -636,6 +639,7 @@ void DecorateEditor(const std::string& text,size_t base,const MarkdownWidgetStat
             else {if(pos<a)ranges.push_back({pos,std::min(a,end)});if(b<end)ranges.push_back({std::max(b,pos),end});}
             float y=origin.y+(float)std::count(text.begin(),text.begin()+line,'\n')*ImGui::GetTextLineHeight();
             for(auto range:ranges) {
+                if(h.monospace&&codeFont)ImGui::PushFont(codeFont,ImGui::GetFontSize());
                 float x=origin.x+ImGui::CalcTextSize(text.data()+line,text.data()+range.first).x;
                 ImVec2 p(x,y),size=ImGui::CalcTextSize(text.data()+range.first,text.data()+range.second);
                 draw->AddRectFilled(p,ImVec2(x+size.x,y+ImGui::GetTextLineHeight()),ImGui::GetColorU32(h.background));
@@ -643,6 +647,7 @@ void DecorateEditor(const std::string& text,size_t base,const MarkdownWidgetStat
                 draw->AddText(p,ImGui::GetColorU32(h.foreground),text.data()+range.first,text.data()+range.second);
                 if(h.bold)draw->AddText(ImVec2(x+.5f,y),ImGui::GetColorU32(h.foreground),text.data()+range.first,text.data()+range.second);
                 if(h.italic)for(int i=vertex;i<draw->VtxBuffer.Size;++i)draw->VtxBuffer[i].pos.x+=(y+ImGui::GetTextLineHeight()-draw->VtxBuffer[i].pos.y)*.15f;
+                if(h.monospace&&codeFont)ImGui::PopFont();
             }
             pos=LineEnd(text,pos);
         }
@@ -732,7 +737,7 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
             else {state.editBuffer=d.source;state.bufferVersion=d.version;}
         }
         refreshHighlights();
-        if(p.automaticHighlight&&!p.immutable)DecorateEditor(state.editBuffer,state.activeBlock?base:0,state,sourceId);
+        if(p.automaticHighlight&&!p.immutable)DecorateEditor(state.editBuffer,state.activeBlock?base:0,state,sourceId,sourceFont);
         if(state.selectionBegin<state.selectionEnd&&state.selectionEnd<=d.source.size()) {
             if(!ImGui::IsMouseDown(0)&&ImGui::IsItemActive())ImGui::OpenPopup("Format selection");
             if(ImGui::Button("Format selected text"))ImGui::OpenPopup("Format selection");
@@ -754,6 +759,7 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
     }
     if(services.renderer) {
         RichMd::RawRenderHooks hooks;hooks.requireControlForLinks=p.mode==MarkdownMode::Editor;hooks.restrictedHtml=true;hooks.plainCode=true;
+        hooks.parserFlags=MarkdownParserFlags;
         std::exception_ptr callbackException;
         std::vector<MarkdownTask> toggles;
         if(MarkdownCanEdit(d,p,true))hooks.onTaskToggle=[&](size_t marker,bool){for(const auto& task:d.tasks)if(task.marker==marker){toggles.push_back(task);break;}};
@@ -769,7 +775,7 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
             try{return services.image(image);}catch(...){callbackException=std::current_exception();return std::nullopt;}
         };
         refreshHighlights();
-        if(p.automaticHighlight&&!p.immutable)for(auto& h:state.highlightCache)hooks.highlights.push_back({h.begin,h.end,h.foreground,h.background});
+        if(p.automaticHighlight&&!p.immutable)for(auto& h:state.highlightCache)hooks.highlights.push_back({h.begin,h.end,h.foreground,h.background,h.monospace});
         RendererScope rendererScope(services.renderer);
         rendererScope.Install(&hooks);RichMd::RenderRaw(d.source);
         if(callbackException)std::rethrow_exception(callbackException);

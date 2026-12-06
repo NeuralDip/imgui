@@ -123,7 +123,7 @@ float TitleControls(ImGuiContext* ctx, ImGuiWindow* native, const ImRect& rect, 
         ImVec2 text = ImGui::CalcTextSize(labels[i]);
         host->DrawList->AddText(pos + (ImVec2(side, side) - text) * 0.5f, ImGui::GetColorU32(ImGuiCol_Text), labels[i]);
         if (hovered)
-            ImGui::SetTooltip("%s", i == 0 ? Tooltips::Minimize : i == 1 ? (w->state == WindowState::Maximized ? Tooltips::Restore : Tooltips::Maximize) : Tooltips::Close);
+            ImGui::SetTooltip(Tooltips::Core::TextFormat, i == 0 ? Tooltips::Minimize : i == 1 ? (w->state == WindowState::Maximized ? Tooltips::Restore : Tooltips::Maximize) : Tooltips::Close);
     }
     host->DrawList->PopClipRect();
     return width;

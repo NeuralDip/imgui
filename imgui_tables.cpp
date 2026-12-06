@@ -198,6 +198,7 @@ Index of this file:
 #endif
 
 #include "imgui.h"
+#include "sv/sv_tooltips.h"
 #ifndef IMGUI_DISABLE
 #include "imgui_internal.h"
 
@@ -3479,7 +3480,7 @@ void ImGui::TableHeader(const char* label)
 
     const bool text_clipped = label_size.x > (ellipsis_max - label_pos.x);
     if (text_clipped && hovered && g.ActiveId == 0)
-        SetItemTooltip("%.*s", (int)(label_end - label), label);
+        SetItemTooltip(SvImGui::Tooltips::Core::TextRangeFormat, (int)(label_end - label), label);
 
     // We don't use BeginPopupContextItem() because we want the popup to stay up even after the column is hidden
     if (IsPopupOpenRequestForItem(ImGuiPopupFlags_None, id))
@@ -4397,7 +4398,7 @@ void ImGui::DebugNodeTable(ImGuiTable* table)
         Text("** %d instances of same table! Some data below will refer to last instance.", table->InstanceCurrent + 1);
     if (g.IO.ConfigDebugIsDebuggerPresent)
     {
-        if (DebugBreakButton("**DebugBreak**", "in BeginTable()"))
+        if (DebugBreakButton("**DebugBreak**", SvImGui::Tooltips::Core::InBeginTable))
             g.DebugBreakInTable = table->ID;
         SameLine();
     }

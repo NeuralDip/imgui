@@ -1323,6 +1323,7 @@ IMPLEMENTING SUPPORT for ImGuiBackendFlags_RendererHasTextures:
 #endif
 
 #include "imgui.h"
+#include "sv/sv_tooltips.h"
 #ifndef IMGUI_DISABLE
 #include "imgui_internal.h"
 
@@ -4391,11 +4392,11 @@ static const ImGuiLocEntry GLocalizationEntriesEnUS[] =
     { ImGuiLocKey_WindowingMainMenuBar, "(Main menu bar)"                       },
     { ImGuiLocKey_WindowingPopup,       "(Popup)"                               },
     { ImGuiLocKey_WindowingUntitled,    "(Untitled)"                            },
-    { ImGuiLocKey_OpenLink_s,           "Open '%s'"                             },
+    { ImGuiLocKey_OpenLink_s,           SvImGui::Tooltips::Core::Open                             },
     { ImGuiLocKey_CopyLink,             "Copy Link###CopyLink"                  },
     { ImGuiLocKey_DockingHideTabBar,            "Hide tab bar###HideTabBar"             },
-    { ImGuiLocKey_DockingHoldShiftToDock,       "Hold SHIFT to enable Docking window."  },
-    { ImGuiLocKey_DockingDragToUndockOrMoveNode,"Click and drag to move or undock whole node."    },
+    { ImGuiLocKey_DockingHoldShiftToDock,       SvImGui::Tooltips::Core::HoldSHIFTToEnableDockingWindow  },
+    { ImGuiLocKey_DockingDragToUndockOrMoveNode,SvImGui::Tooltips::Core::ClickAndDragToMoveOrUndockWholeNode    },
 };
 
 ImGuiContext::ImGuiContext(ImFontAtlas* shared_font_atlas)
@@ -5302,7 +5303,7 @@ bool ImGui::ItemHoverable(const ImRect& bb, ImGuiID id, ImGuiItemFlags item_flag
         // (ImGuiItemStatusFlags_HasShortcut in LastItemData denotes we want a tooltip)
         if (id == g.LastItemData.ID && (g.LastItemData.StatusFlags & ImGuiItemStatusFlags_HasShortcut) && g.ActiveId != id)
             if (IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal))
-                SetTooltip("%s", GetKeyChordName(g.LastItemData.Shortcut));
+                SetTooltip(SvImGui::Tooltips::Core::TextFormat, GetKeyChordName(g.LastItemData.Shortcut));
     }
 
     // When disabled we'll return false but still set HoveredId
@@ -6513,7 +6514,7 @@ void ImGui::EndFrame()
     if (g.DragDropActive && g.DragDropSourceFrameCount + 1 < g.FrameCount && !(g.DragDropSourceFlags & ImGuiDragDropFlags_SourceNoPreviewTooltip))
     {
         g.DragDropWithinSource = true;
-        SetTooltip("...");
+        SetTooltip(SvImGui::Tooltips::Core::PendingDragPreview);
         g.DragDropWithinSource = false;
     }
 
@@ -12184,12 +12185,12 @@ bool    ImGui::ErrorLog(const char* msg)
         {
             if (g.ErrorCountCurrentFrame < 20)
             {
-                Text("In window '%s': %s", window ? window->Name : "NULL", msg);
+                Text(SvImGui::Tooltips::Core::ErrorInWindowFormat, window ? window->Name : SvImGui::Tooltips::Core::MissingWindowName, msg);
                 if (window && (!window->IsFallbackWindow || window->WasActive))
                     GetForegroundDrawList(window)->AddRect(window->Pos, window->Pos + window->Size, IM_COL32(255, 0, 0, 255));
             }
             if (g.ErrorCountCurrentFrame == 20)
-                Text("(and more errors)");
+                Text(SvImGui::Tooltips::Core::MoreErrors);
             // EndFrame() will amend debug buttons to this window, after all errors have been submitted.
             EndErrorTooltip();
         }
@@ -12215,44 +12216,44 @@ void ImGui::ErrorCheckEndFrameFinalizeErrorTooltip()
         g.DebugDrawIdConflictsCount = g.HoveredIdPreviousFrameItemCount;
     if (g.DebugDrawIdConflictsId != 0 && g.DebugItemPickerActive == false && BeginErrorTooltip())
     {
-        Text("Programmer error: %d visible items with conflicting ID!", g.DebugDrawIdConflictsCount);
-        BulletText("Code should use PushID()/PopID() in loops, or append \"##xx\" to same-label identifiers!");
-        BulletText("Empty label e.g. Button(\"\") == same ID as parent widget/node. Use Button(\"##xx\") instead!");
+        Text(SvImGui::Tooltips::Core::ConflictingIdFormat, g.DebugDrawIdConflictsCount);
+        BulletText(SvImGui::Tooltips::Core::ConflictingIdAdvice);
+        BulletText(SvImGui::Tooltips::Core::EmptyLabelAdvice);
         //BulletText("Code intending to use duplicate ID may use e.g. PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true); ... PopItemFlag()"); // Not making this too visible for fear of it being abused.
-        BulletText("Set io.ConfigDebugHighlightIdConflicts=false to disable this warning in non-programmers builds.");
+        BulletText(SvImGui::Tooltips::Core::ConflictingIdDisableAdvice);
         Separator();
         if (g.IO.ConfigDebugHighlightIdConflictsShowItemPicker)
         {
-            Text("(Hold Ctrl to: use ");
+            Text(SvImGui::Tooltips::Core::ErrorHintUsePicker);
             SameLine(0.0f, 0.0f);
-            if (SmallButton("Item Picker"))
+            if (SmallButton(SvImGui::Tooltips::Core::ErrorItemPicker))
                 DebugStartItemPicker();
             SameLine(0.0f, 0.0f);
-            Text(" to break in item call-stack, or ");
+            Text(SvImGui::Tooltips::Core::ErrorHintBreak);
         }
         else
         {
-            Text("(Hold Ctrl to: ");
+            Text(SvImGui::Tooltips::Core::ErrorHintHoldCtrl);
         }
         SameLine(0.0f, 0.0f);
-        TextLinkOpenURL("read FAQ \"About ID Stack System\"", "https://github.com/ocornut/imgui/blob/master/docs/FAQ.md#qa-usage");
+        TextLinkOpenURL(SvImGui::Tooltips::Core::ErrorIdStackFaq, SvImGui::Tooltips::Core::ErrorIdStackFaqUrl);
         SameLine(0.0f, 0.0f);
-        Text(")");
+        Text(SvImGui::Tooltips::Core::ErrorHintClose);
         EndErrorTooltip();
     }
 
     if (g.ErrorCountCurrentFrame > 0 && BeginErrorTooltip()) // Amend at end of frame
     {
         Separator();
-        Text("(Hold Ctrl to: ");
+        Text(SvImGui::Tooltips::Core::ErrorHintHoldCtrl);
         SameLine(0.0f, 0.0f);
-        if (SmallButton("Enable Asserts"))
+        if (SmallButton(SvImGui::Tooltips::Core::ErrorEnableAsserts))
             g.IO.ConfigErrorRecoveryEnableAssert = true;
         //SameLine();
         //if (SmallButton("Hide Error Tooltips"))
         //    g.IO.ConfigErrorRecoveryEnableTooltip = false; // Too dangerous
         SameLine(0, 0);
-        Text(")");
+        Text(SvImGui::Tooltips::Core::ErrorHintClose);
         EndErrorTooltip();
     }
 #endif
@@ -12271,7 +12272,7 @@ bool ImGui::BeginErrorTooltip()
     PopStyleColor();
     if (is_visible && g.CurrentWindow->BeginCount == 1)
     {
-        SeparatorText("MESSAGE FROM DEAR IMGUI");
+        SeparatorText(SvImGui::Tooltips::Core::ErrorTitle);
         BringWindowToDisplayFront(g.CurrentWindow);
         BringWindowToFocusFront(g.CurrentWindow);
         g.ErrorTooltipLockedPos = GetWindowPos();
@@ -20001,7 +20002,7 @@ static void ImGui::DockNodeUpdateTabBar(ImGuiDockNode* node, ImGuiWindow* host_w
         if (IsItemActive())
             focus_tab_id = tab_bar->SelectedTabId;
         if (IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal) && g.HoveredIdTimer > 0.5f)
-            SetTooltip("%s", LocalizeGetMsg(ImGuiLocKey_DockingDragToUndockOrMoveNode));
+            SetTooltip(SvImGui::Tooltips::Core::TextFormat, LocalizeGetMsg(ImGuiLocKey_DockingDragToUndockOrMoveNode));
     }
 
     // If multiple tabs are appearing on the same frame, sort them based on their persistent DockOrder value
@@ -21792,7 +21793,7 @@ void ImGui::BeginDockableDragDropSource(ImGuiWindow* window)
         // (because of the 'is_mouse_dragging_with_an_expected_destination' logic in UpdateViewportsNewFrame() function)
         IM_ASSERT(g.NextWindowData.HasFlags == 0);
         if (g.IO.ConfigDockingWithShift && g.MouseStationaryTimer >= 1.0f && g.ActiveId >= 1.0f)
-            SetTooltip("%s", LocalizeGetMsg(ImGuiLocKey_DockingHoldShiftToDock));
+            SetTooltip(SvImGui::Tooltips::Core::TextFormat, LocalizeGetMsg(ImGuiLocKey_DockingHoldShiftToDock));
         return;
     }
 
@@ -22626,7 +22627,7 @@ void ImGui::ShowFontAtlas(ImFontAtlas* atlas)
     if (DragFloat("FontSizeBase", &style.FontSizeBase, 0.20f, 5.0f, 100.0f, "%.0f"))
         style._NextFrameFontSizeBase = style.FontSizeBase; // FIXME: Temporary hack until we finish remaining work.
     SameLine(0.0f, 0.0f); Text(" (out %.2f)", GetFontSize());
-    SameLine(); MetricsHelpMarker("- This is scaling font only. General scaling will come later.");
+    SameLine(); MetricsHelpMarker(SvImGui::Tooltips::Core::ThisIsScalingFontOnlyGeneralScalingWillCome);
     DragFloat("FontScaleMain", &style.FontScaleMain, 0.02f, 0.5f, 4.0f);
     //BeginDisabled(io.ConfigDpiScaleFonts);
     DragFloat("FontScaleDpi", &style.FontScaleDpi, 0.02f, 0.5f, 4.0f);
@@ -22664,7 +22665,7 @@ void ImGui::ShowFontAtlas(ImFontAtlas* atlas)
 #else
         BeginDisabled();
         RadioButton("stb_truetype", false);
-        SetItemTooltip("Requires #define IMGUI_ENABLE_STB_TRUETYPE");
+        SetItemTooltip(SvImGui::Tooltips::Core::RequiresDefineIMGUIENABLESTBTRUETYPE);
         EndDisabled();
 #endif
         SameLine();
@@ -22688,7 +22689,7 @@ void ImGui::ShowFontAtlas(ImFontAtlas* atlas)
 #else
         BeginDisabled();
         RadioButton("FreeType", false);
-        SetItemTooltip("Requires #define IMGUI_ENABLE_FREETYPE + imgui_freetype.cpp.");
+        SetItemTooltip(SvImGui::Tooltips::Core::RequiresDefineIMGUIENABLEFREETYPEImguiFreetypeCpp);
         EndDisabled();
 #endif
         EndDisabled();
@@ -22712,7 +22713,7 @@ void ImGui::ShowFontAtlas(ImFontAtlas* atlas)
     SameLine();
     if (Button("Clear All"))
         ImFontAtlasBuildClear(atlas);
-    SetItemTooltip("Destroy cache and custom rectangles.");
+    SetItemTooltip(SvImGui::Tooltips::Core::DestroyCacheAndCustomRectangles);
 
     for (int tex_n = 0; tex_n < atlas->TexList.Size; tex_n++)
     {
@@ -22891,7 +22892,7 @@ void ImGui::ShowMetricsWindow(bool* p_open)
         // The Item Picker tool is super useful to visually select an item and break into the call-stack of where it was submitted.
         SeparatorTextEx(0, "Debug breaks", NULL, CalcTextSize("(?)").x + g.Style.SeparatorTextPadding.x);
         SameLine();
-        MetricsHelpMarker("Will call the IM_DEBUG_BREAK() macro to break in debugger.\nWarning: If you don't have a debugger attached, this will probably crash.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::WillCallTheIMDEBUGBREAKMacroToBreak);
         if (Checkbox("Show Item Picker", &g.DebugItemPickerActive) && g.DebugItemPickerActive)
             DebugStartItemPicker();
         Checkbox("Show \"Debug Break\" buttons in other sections (io.ConfigDebugIsDebuggerPresent)", &g.IO.ConfigDebugIsDebuggerPresent);
@@ -22900,11 +22901,11 @@ void ImGui::ShowMetricsWindow(bool* p_open)
 
         Checkbox("Show Debug Log", &cfg->ShowDebugLog);
         SameLine();
-        MetricsHelpMarker("You can also call ImGui::ShowDebugLogWindow() from your code.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::YouCanAlsoCallImGuiShowDebugLogWindowFromYourCode);
 
         Checkbox("Show ID Stack Tool", &cfg->ShowIDStackTool);
         SameLine();
-        MetricsHelpMarker("You can also call ImGui::ShowIDStackToolWindow() from your code.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::YouCanAlsoCallImGuiShowIDStackToolWindowFromYourCode);
 
         Checkbox("Show windows begin order", &cfg->ShowWindowsBeginOrder);
         Checkbox("Show windows rectangles", &cfg->ShowWindowsRects);
@@ -22973,11 +22974,11 @@ void ImGui::ShowMetricsWindow(bool* p_open)
 
         Checkbox("Debug Begin/BeginChild return value", &io.ConfigDebugBeginReturnValueLoop);
         SameLine();
-        MetricsHelpMarker("Some calls to Begin()/BeginChild() will return false.\n\nWill cycle through window depths then repeat. Windows should be flickering while running.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::SomeCallsToBeginBeginChildWillReturnFalseWill);
 
         Checkbox("UTF-8 Encoding viewer", &cfg->ShowTextEncodingViewer);
         SameLine();
-        MetricsHelpMarker("You can also call ImGui::DebugTextEncoding() from your code with a given string to test that your UTF-8 encoding settings are correct.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::YouCanAlsoCallImGuiDebugTextEncodingFromYourCode);
         if (cfg->ShowTextEncodingViewer)
         {
             static char buf[64] = "";
@@ -23041,7 +23042,7 @@ void ImGui::ShowMetricsWindow(bool* p_open)
         cfg->HighlightMonitorIdx = -1;
         bool open = TreeNode("Monitors", "Monitors (%d)", g.PlatformIO.Monitors.Size);
         SameLine();
-        MetricsHelpMarker("Dear ImGui uses monitor data:\n- to query DPI settings on a per monitor basis\n- to position popup/tooltips so they don't straddle monitors.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::DearImGuiUsesMonitorDataToQueryDPISettings);
         if (open)
         {
             for (int i = 0; i < g.PlatformIO.Monitors.Size; i++)
@@ -23364,7 +23365,7 @@ void ImGui::ShowMetricsWindow(bool* p_open)
         }
         Text("SHORTCUT ROUTING");
         SameLine();
-        MetricsHelpMarker("Declared shortcut routes automatically set key owner when mods matches.");
+        MetricsHelpMarker(SvImGui::Tooltips::Core::DeclaredShortcutRoutesAutomaticallySetKeyOwnerWhenMods);
         {
             Indent();
             if (BeginChild("##routes", ImVec2(-FLT_MIN, GetTextLineHeightWithSpacing() * 8), ImGuiChildFlags_FrameStyle | ImGuiChildFlags_ResizeY, ImGuiWindowFlags_NoSavedSettings))
@@ -23380,7 +23381,7 @@ void ImGui::ShowMetricsWindow(bool* p_open)
                         if (g.IO.ConfigDebugIsDebuggerPresent)
                         {
                             SameLine();
-                            if (DebugBreakButton("**DebugBreak**", "in SetShortcutRouting() for this KeyChord"))
+                            if (DebugBreakButton("**DebugBreak**", SvImGui::Tooltips::Core::InSetShortcutRoutingForThisKeyChord))
                                 g.DebugBreakInShortcutRouting = key_chord;
                         }
                         idx = routing_data->NextEntryIndex;
@@ -23435,7 +23436,7 @@ void ImGui::ShowMetricsWindow(bool* p_open)
             const ImGuiFocusScopeData& focus_scope = g.NavFocusRoute[path_n];
             SameLine(0.0f, 0.0f);
             Text("0x%08X/", focus_scope.ID);
-            SetItemTooltip("In window \"%s\"", FindWindowByID(focus_scope.WindowID)->Name);
+            SetItemTooltip(SvImGui::Tooltips::Core::InWindow, FindWindowByID(focus_scope.WindowID)->Name);
         }
         Text("NavWindowingTarget: '%s'", g.NavWindowingTarget ? g.NavWindowingTarget->Name : "NULL");
         Unindent();
@@ -23530,11 +23531,11 @@ void ImGui::DebugBreakButtonTooltip(bool keyboard_only, const char* description_
 {
     if (!BeginItemTooltip())
         return;
-    Text("To call IM_DEBUG_BREAK() %s:", description_of_location);
+    Text(SvImGui::Tooltips::Core::ToCallIMDEBUGBREAK, description_of_location);
     Separator();
-    TextUnformatted(keyboard_only ? "- Press 'Pause/Break' on keyboard." : "- Press 'Pause/Break' on keyboard.\n- or Click (may alter focus/active id).\n- or navigate using keyboard and press space.");
+    TextUnformatted(keyboard_only ? SvImGui::Tooltips::Core::PressPauseBreakOnKeyboard : SvImGui::Tooltips::Core::PressPauseBreakOnKeyboardOrClickMayAlter);
     Separator();
-    TextUnformatted("Choose one way that doesn't interfere with what you are trying to debug!\nYou need a debugger attached or this will crash!");
+    TextUnformatted(SvImGui::Tooltips::Core::ChooseOneWayThatDoesnTInterfereWithWhat);
     EndTooltip();
 }
 
@@ -24019,18 +24020,18 @@ void ImGui::DebugNodeFontGlyphsForSrcMask(ImFont* font, ImFontBaked* baked, int 
 
 void ImGui::DebugNodeFontGlyph(ImFont* font, const ImFontGlyph* glyph)
 {
-    Text("Codepoint: U+%04X", glyph->Codepoint);
+    Text(SvImGui::Tooltips::Core::CodepointU, glyph->Codepoint);
     Separator();
-    Text("Visible: %d", glyph->Visible);
-    Text("AdvanceX: %.1f", glyph->AdvanceX);
-    Text("Pos: (%.2f,%.2f)->(%.2f,%.2f)", glyph->X0, glyph->Y0, glyph->X1, glyph->Y1);
-    Text("UV: (%.3f,%.3f)->(%.3f,%.3f)", glyph->U0, glyph->V0, glyph->U1, glyph->V1);
+    Text(SvImGui::Tooltips::Core::Visible, glyph->Visible);
+    Text(SvImGui::Tooltips::Core::AdvanceX, glyph->AdvanceX);
+    Text(SvImGui::Tooltips::Core::Pos, glyph->X0, glyph->Y0, glyph->X1, glyph->Y1);
+    Text(SvImGui::Tooltips::Core::UV, glyph->U0, glyph->V0, glyph->U1, glyph->V1);
     if (glyph->PackId >= 0)
     {
         ImTextureRect* r = ImFontAtlasPackGetRect(font->OwnerAtlas, glyph->PackId);
-        Text("PackId: 0x%X (%dx%d rect at %d,%d)", glyph->PackId, r->w, r->h, r->x, r->y);
+        Text(SvImGui::Tooltips::Core::PackId0xXRectAt, glyph->PackId, r->w, r->h, r->x, r->y);
     }
-    Text("SourceIdx: %d", glyph->SourceIdx);
+    Text(SvImGui::Tooltips::Core::SourceIdx, glyph->SourceIdx);
 }
 
 // [DEBUG] Display contents of ImGuiStorage
@@ -24154,7 +24155,7 @@ void ImGui::DebugNodeWindow(ImGuiWindow* window, const char* label)
     if (window->MemoryCompacted)
         TextDisabled("Note: some memory buffers have been compacted/freed.");
 
-    if (g.IO.ConfigDebugIsDebuggerPresent && DebugBreakButton("**DebugBreak**", "in Begin()"))
+    if (g.IO.ConfigDebugIsDebuggerPresent && DebugBreakButton("**DebugBreak**", SvImGui::Tooltips::Core::InBegin))
         g.DebugBreakInWindow = window->ID;
 
     ImGuiWindowFlags flags = window->Flags;
@@ -24319,11 +24320,11 @@ static void ShowDebugLogFlag(const char* name, ImGuiDebugLogFlags flags)
     if (highlight_errors)
     {
         ImGui::PopStyleColor();
-        ImGui::SetItemTooltip("%d past errors skipped.", g.DebugLogSkippedErrors);
+        ImGui::SetItemTooltip(SvImGui::Tooltips::Core::PastErrorsSkipped, g.DebugLogSkippedErrors);
     }
     else
     {
-        ImGui::SetItemTooltip("Hold Shift when clicking to enable for 2 frames only (useful for spammy log entries)");
+        ImGui::SetItemTooltip(SvImGui::Tooltips::Core::HoldShiftWhenClickingToEnableFor2Frames);
     }
 }
 
@@ -24340,7 +24341,7 @@ void ImGui::ShowDebugLogWindow(bool* p_open)
 
     ImGuiDebugLogFlags all_enable_flags = ImGuiDebugLogFlags_EventMask_ & ~ImGuiDebugLogFlags_EventInputRouting;
     CheckboxFlags("All", &g.DebugLogFlags, all_enable_flags);
-    SetItemTooltip("(except InputRouting which is spammy)");
+    SetItemTooltip(SvImGui::Tooltips::Core::ExceptInputRoutingWhichIsSpammy);
 
     ShowDebugLogFlag("Errors", ImGuiDebugLogFlags_EventError);
     ShowDebugLogFlag("ActiveId", ImGuiDebugLogFlags_EventActiveId);
@@ -24480,7 +24481,7 @@ void ImGui::DebugLocateItemOnHover(ImGuiID target_id)
     // Can't easily use a context menu here because it will mess with focus, active id etc.
     if (g.IO.ConfigDebugIsDebuggerPresent && g.MouseStationaryTimer > 1.0f)
     {
-        DebugBreakButtonTooltip(false, "in ItemAdd()");
+        DebugBreakButtonTooltip(false, SvImGui::Tooltips::Core::InItemAdd);
         if (IsKeyChordPressed(g.DebugBreakKeyChord))
             g.DebugBreakInLocateId = true;
     }
@@ -24535,13 +24536,13 @@ void ImGui::UpdateDebugToolItemPicker()
     SetNextWindowBgAlpha(0.70f);
     if (!BeginTooltip())
         return;
-    Text("HoveredId: 0x%08X", hovered_id);
-    Text("Press ESC to abort picking.");
-    const char* mouse_button_names[] = { "Left", "Right", "Middle" };
+    Text(SvImGui::Tooltips::Core::HoveredId0x, hovered_id);
+    Text(SvImGui::Tooltips::Core::PressESCToAbortPicking);
+    const char* mouse_button_names[] = { SvImGui::Tooltips::Core::Left, SvImGui::Tooltips::Core::Right, SvImGui::Tooltips::Core::Middle };
     if (change_mapping)
-        Text("Remap w/ Ctrl+Shift: click anywhere to select new mouse button.");
+        Text(SvImGui::Tooltips::Core::RemapWCtrlShiftClickAnywhereToSelectNew);
     else
-        TextColored(GetStyleColorVec4(hovered_id ? ImGuiCol_Text : ImGuiCol_TextDisabled), "Click %s Button to break in debugger! (remap w/ Ctrl+Shift)", mouse_button_names[g.DebugItemPickerMouseButton]);
+        TextColored(GetStyleColorVec4(hovered_id ? ImGuiCol_Text : ImGuiCol_TextDisabled), SvImGui::Tooltips::Core::ClickButtonToBreakInDebuggerRemapWCtrl, mouse_button_names[g.DebugItemPickerMouseButton]);
     EndTooltip();
 }
 
@@ -24714,7 +24715,7 @@ void ImGui::ShowIDStackToolWindow(bool* p_open)
     const char* result_path = DebugItemPathQuery_GetResultAsPath(query, tool->OptHexEncodeNonAsciiChars);
     Text("0x%08X", query->MainID);
     SameLine();
-    MetricsHelpMarker("Hover an item with the mouse to display elements of the ID Stack leading to the item's final ID.\nEach level of the stack correspond to a PushID() call.\nAll levels of the stack are hashed together to make the final ID of a widget (ID displayed at the bottom level of the stack).\nRead FAQ entry about the ID stack for details.");
+    MetricsHelpMarker(SvImGui::Tooltips::Core::HoverAnItemWithTheMouseToDisplayElements);
 
     // Ctrl+C to copy path
     const float time_since_copy = (float)g.Time - tool->CopyToClipboardLastTime;
@@ -24809,14 +24810,10 @@ void ImGui::ShowFontSelector(const char* label)
     SameLine();
     if (io.BackendFlags & ImGuiBackendFlags_RendererHasTextures)
         MetricsHelpMarker(
-            "- Load additional fonts with io.Fonts->AddFontXXX() functions.\n"
-            "- Read FAQ and docs/FONTS.md for more details.");
+            SvImGui::Tooltips::Core::LoadAdditionalFontsWithIoFontsAddFontXXXFunctionsRead);
     else
         MetricsHelpMarker(
-            "- Load additional fonts with io.Fonts->AddFontXXX() functions.\n"
-            "- The font atlas is built when calling io.Fonts->GetTexDataAsXXXX() or io.Fonts->Build().\n"
-            "- Read FAQ and docs/FONTS.md for more details.\n"
-            "- Legacy backend: if you need to add/remove fonts at runtime (e.g. for DPI change), do it before calling NewFrame().");
+            SvImGui::Tooltips::Core::LoadAdditionalFontsWithIoFontsAddFontXXXFunctionsThe);
 }
 #endif // #if !defined(IMGUI_DISABLE_DEMO_WINDOWS) || !defined(IMGUI_DISABLE_DEBUG_TOOLS)
 

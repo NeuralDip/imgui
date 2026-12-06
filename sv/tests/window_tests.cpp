@@ -45,6 +45,32 @@ void Action(SvImGui::WindowRegistry& registry, SvImGui::WindowRuntime& runtime, 
     SvImGui::RequestWindowAction(runtime, id, action);
     Frame(registry, runtime);
 }
+void CurrentMonitorTests()
+{
+    using namespace SvImGui;
+    auto& monitors = ImGui::GetPlatformIO().Monitors;
+    ImGuiPlatformMonitor second = monitors[0];
+    second.MainPos = ImVec2(1920, 0);
+    second.WorkPos = ImVec2(1920, 30);
+    second.WorkSize = ImVec2(1600, 970);
+    monitors.push_back(second);
+    WindowRegistry registry;
+    WindowRuntime runtime;
+    WindowPlacement placement;
+    placement.position = ImVec2(2100, 150);
+    placement.monitor = 1;
+    registry.Register(901, "Second monitor", placement);
+    // Queue before initial presentation so headless single-viewport window
+    // clamping cannot move the requested second-monitor placement beforehand.
+    ImGui::GetIO().AddMousePosEvent(50, 50);
+    Action(registry, runtime, 901, WindowAction::ToggleMaximize);
+    Check(Same(registry.Find(901)->placement.position, second.WorkPos) &&
+          Same(registry.Find(901)->placement.size, second.WorkSize),
+          "maximize targets managed window monitor despite mouse on first monitor");
+    DetachManagedWindows(runtime);
+    monitors.pop_back();
+}
+
 void MaximizedDockingTests()
 {
     using namespace SvImGui;
@@ -325,6 +351,7 @@ int main()
         Check(!GImGui->WindowTitleControls && !GImGui->DockNodeIsReserved, "hooks detach cleanly");
     }
     MaximizedDockingTests();
+    CurrentMonitorTests();
     ImGui::DestroyContext();
     if (failures) std::cerr << failures << " checks failed\n";
     else std::cout << "Managed window checks passed (" << checks << " explicit checks)\n";

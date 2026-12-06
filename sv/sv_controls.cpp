@@ -1874,7 +1874,9 @@ void ReconcileTable(TableState& state, const std::vector<Id>& rows, const std::v
         if (Index(rows, *it) == rows.size()) it = state.selected_rows.erase(it); else ++it;
     if (!valid(state.active))
     {
-        state.active = rows.empty() || columns.empty() ? Cell{} : Cell{rows.front(), columns.front().id};
+        state.active = rows.empty() || columns.empty() ? Cell{} :
+            Cell{Index(rows, state.active.row) < rows.size() ? state.active.row : rows.front(),
+                 Index(ids, state.active.column) < ids.size() ? state.active.column : columns.front().id};
         state.selection = SelectionMode::Cell;
         state.anchor = {};
         state.selected_rows.clear();
@@ -2016,14 +2018,14 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
     if (!columns.empty() && ImGui::BeginTable("##table", static_cast<int>(columns.size()),
                                              options.flags, options.size))
     {
-        for (const auto& column : columns) ImGui::TableSetupColumn(column.label.c_str());
+        for (const auto& column : columns) ImGui::TableSetupColumn(column.label.c_str(), column.flags);
         ImGui::TableSetupScrollFreeze(0, options.show_filters ? 2 : 1);
         ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
         bool rebuild = false;
         for (std::size_t i = 0; i < columns.size(); ++i)
         {
             const auto& column = columns[i];
-            ImGui::TableSetColumnIndex(static_cast<int>(i));
+            if (!ImGui::TableSetColumnIndex(static_cast<int>(i))) continue;
             PushId(column.id);
             const auto filter = state.filters.find(column.id);
             const bool active = filter != state.filters.end() && filter->second.Active();
@@ -2045,7 +2047,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
             ImGui::TableNextRow();
             for (std::size_t i = 0; i < columns.size(); ++i)
             {
-                ImGui::TableSetColumnIndex(static_cast<int>(i));
+                if (!ImGui::TableSetColumnIndex(static_cast<int>(i))) continue;
                 PushId(columns[i].id);
                 if (FilterInput("##header_filter", state.filters[columns[i].id], ImGui::GetContentRegionAvail().x))
                 {
@@ -2056,10 +2058,22 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
             }
         }
         if (rebuild) view = BuildTableView(model, columns, state);
-        const ImGuiID owner = ImGui::GetID("##table_keys");
-        if (state.keyboard_focus && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+        std::vector<TableColumn> navigation_columns;
+        const auto* table = ImGui::GetCurrentTable();
+        for (int order = 0; order < table->ColumnsCount; ++order)
         {
-            if (!state.editing && !ImGui::GetIO().WantTextInput && GImGui->ActiveId == 0)
+            const int index = table->DisplayOrderToIndex[order];
+            if (ImGui::TableGetColumnFlags(index) & ImGuiTableColumnFlags_IsEnabled)
+                navigation_columns.push_back(columns[static_cast<std::size_t>(index)]);
+        }
+        ReconcileTable(state, view.page_rows, navigation_columns);
+        const ImGuiID owner = ImGui::GetID("##table_keys");
+        const bool text_input_active = ImGui::GetIO().WantTextInput ||
+            (GImGui->ActiveId && ImGui::GetInputTextState(GImGui->ActiveId) != nullptr);
+        if (state.keyboard_focus && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) &&
+            (state.editing || !text_input_active))
+        {
+            if (!state.editing)
             {
                 if (ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift &&
                     !ImGui::GetIO().KeyAlt && Key(ImGuiKey_Z, owner))
@@ -2069,6 +2083,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
                     {
                         committed = true;
                         view = BuildTableView(model, columns, state);
+                        ReconcileTable(state, view.page_rows, navigation_columns);
                     }
                 }
                 for (auto key_direction : {std::pair<ImGuiKey, Direction>{ImGuiKey_UpArrow, Direction::Up},
@@ -2076,7 +2091,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
                         {ImGuiKey_RightArrow, Direction::Right}})
                 {
                     if (Key(key_direction.first, owner, true))
-                        moved_focus |= MoveTableFocus(state, view.page_rows, columns, key_direction.second,
+                        moved_focus |= MoveTableFocus(state, view.page_rows, navigation_columns, key_direction.second,
                                                       ImGui::GetIO().KeyCtrl, ImGui::GetIO().KeyShift);
                     OwnKey(key_direction.first, owner);
                 }
@@ -2109,7 +2124,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
                 PushId(row);
                 for (std::size_t column_index = 0; column_index < columns.size(); ++column_index)
                 {
-                    ImGui::TableSetColumnIndex(static_cast<int>(column_index));
+                    if (!ImGui::TableSetColumnIndex(static_cast<int>(column_index))) continue;
                     const Cell cell{row, columns[column_index].id};
                     PushId(cell.column);
                     if (state.editing && state.editing_cell == cell)
@@ -2130,7 +2145,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
                         std::replace(value.begin(), value.end(), '\n', ' ');
                         std::replace(value.begin(), value.end(), '\r', ' ');
                         ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
-                        const bool clicked = ImGui::Selectable("##cell", TableCellSelected(state, view.page_rows, columns, cell),
+                        const bool clicked = ImGui::Selectable("##cell", TableCellSelected(state, view.page_rows, navigation_columns, cell),
                                                                ImGuiSelectableFlags_None, ImVec2(0, ImGui::GetFrameHeight()));
                         ImGui::PopItemFlag();
                         const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
@@ -2142,7 +2157,7 @@ bool DrawTable(const char* label, const TableModel& model, const std::vector<Tab
                         {
                             clicked_inside = true;
                             CancelTableEdit(state);
-                            SelectCell(state, view.page_rows, columns, cell, ImGui::GetIO().KeyCtrl, ImGui::GetIO().KeyShift);
+                            SelectCell(state, view.page_rows, navigation_columns, cell, ImGui::GetIO().KeyCtrl, ImGui::GetIO().KeyShift);
                             state.keyboard_focus = true;
                         }
                         if (state.keyboard_focus && state.active == cell)

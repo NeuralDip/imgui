@@ -73,6 +73,18 @@ struct CalendarUiState
 };
 struct CalendarPeriod { CalendarDay first; int days; };
 CalendarPeriod CalendarVisiblePeriod(const CalendarUiState&, const CalendarOptions&);
+struct CalendarLayout
+{
+    int columns, rows;
+    float content_width;
+};
+// Pure layout calculation for a visible period (7, 28, or 84/91 days).
+// Readable default column footprints, including table spacing: 130 px for
+// Week/Month and 52 px for Quarter. At least seven columns are retained, with
+// horizontal scrolling below that width. Week always has seven columns.
+// Month/Quarter add chronological row-major columns, never dates, as width grows.
+// available_width is the grid's finite, nonnegative inner width.
+CalendarLayout CalculateCalendarLayout(CalendarView, int days, float available_width);
 struct CalendarDayItems
 {
     CalendarDay day;

@@ -345,7 +345,16 @@ void TableUndoShortcutTests()
         }
         return read(row, column);
     };
-    const auto draw = [&] { DrawTable("undo-table", model, columns, state, options); };
+    bool nontext_active = false;
+    const auto draw = [&] {
+        if (nontext_active)
+        {
+            const auto id = ImGui::GetID("non-text-active-item");
+            ImGui::SetActiveID(id, ImGui::GetCurrentWindow());
+            ImGui::KeepAliveID(id);
+        }
+        DrawTable("undo-table", model, columns, state, options);
+    };
     const auto change = [&] {
         const auto old = app.names.at(40);
         history.Record([&, old] { app.names.at(40) = old; });
@@ -385,6 +394,48 @@ void TableUndoShortcutTests()
     undo();
     CHECK(requests == 3 && app.names.at(40) == "Beta");
     CHECK(state.active == Cell{}); // Undo immediately reapplies active filters.
+    state.filters.clear();
+    headless.Frame(draw);
+    nontext_active = true;
+    change();
+    undo();
+    CHECK(requests == 4 && app.names.at(40) == "Beta");
+    headless.KeyFrame(ImGuiKey_DownArrow, draw);
+    CHECK(state.active.row == 10);
+    nontext_active = false;
+    ImGui::ClearActiveID();
+}
+
+void HiddenColumnTests()
+{
+    Headless headless;
+    App app;
+    TableState state;
+    state.active = {40, 202};
+    TableOptions options;
+    options.show_filters = false;
+    options.flags |= ImGuiTableFlags_Hideable | ImGuiTableFlags_Reorderable;
+    options.size = ImVec2(700, 260);
+    const std::vector<TableColumn> hidden_columns{
+        {101, "Name"}, {202, "Disabled", ImGuiTableColumnFlags_Disabled}, {303, "Other"}};
+    bool hide_last = false;
+    auto model = app.Model();
+    const auto read = model.text;
+    model.text = [&](Id row, Id column) {
+        if (hide_last && row == 40 && column == 101) ImGui::TableSetColumnEnabled(2, false);
+        return read(row, column);
+    };
+    const auto draw = [&] { DrawTable("hidden-columns", model, hidden_columns, state, options); };
+    headless.Frame(draw); headless.Frame(draw);
+    CHECK(state.active == Cell{40, 101});
+    state.keyboard_focus = true;
+    headless.KeyFrame(ImGuiKey_RightArrow, draw);
+    CHECK(state.active == Cell{40, 303});
+    hide_last = true;
+    headless.Frame(draw); headless.Frame(draw);
+    CHECK(state.active == Cell{40, 101});
+    headless.KeyFrame(ImGuiKey_RightArrow, draw);
+    CHECK(state.active == Cell{40, 101});
 }
 
 void WidgetTests()
@@ -532,6 +583,7 @@ int main()
         TableTests();
         UndoTests();
         TableUndoShortcutTests();
+        HiddenColumnTests();
         WidgetTests();
     }
     catch (const std::exception& ex)

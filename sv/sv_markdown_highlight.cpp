@@ -1,4 +1,5 @@
 #include "sv_markdown.h"
+#include "sv_markdown_parser.h"
 #include "md4c.h"
 #include <algorithm>
 #include <climits>
@@ -24,8 +25,7 @@ namespace SvImGui
 namespace
 {
 constexpr std::size_t Missing = std::numeric_limits<std::size_t>::max();
-constexpr unsigned Flags = MD_FLAG_TABLES | MD_FLAG_TASKLISTS |
-                           MD_FLAG_STRIKETHROUGH | MD_FLAG_PERMISSIVEURLAUTOLINKS;
+constexpr unsigned Flags = MarkdownParserFlags;
 bool Blank(char c) { return c == ' ' || c == '\t'; }
 bool White(char c) { return Blank(c) || c == '\r' || c == '\n'; }
 std::size_t LineStart(const std::string& s, std::size_t p)

@@ -1,0 +1,31 @@
+name: SV integrated widgets
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  integrated:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025]
+        config: [Debug, Release]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Verify pinned non-ImGui dependency
+        shell: bash
+        run: test "$(git -C external/md4c rev-parse HEAD)" = f9e5eb232b95b737373ae706648cb75bd259ed1a
+      - name: Configure integrated widgets
+        run: cmake -S . -B build-sv-ci -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DSV_IMGUI_BUILD_TESTS=ON
+      - name: Build core, widgets and tests
+        run: cmake --build build-sv-ci --config ${{ matrix.config }} --parallel 2
+      - name: Run regression and headless performance checks
+        run: ctest --test-dir build-sv-ci -C ${{ matrix.config }} --output-on-failure
+      - name: Preserve core C++11 compatibility
+        if: runner.os == 'Linux'
+        run: g++ -std=c++11 -pedantic-errors -Wformat -Werror=format-security -fsyntax-only -I. imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp imgui_demo.cpp

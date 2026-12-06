@@ -83,6 +83,8 @@ void DetachManagedWindows(WindowRuntime& runtime);
 // ini window settings; use Save/Load below. Do not call ImGui::Begin directly for these IDs.
 // Nodes containing managed windows keep their tab strip visible (NoTabBar/HiddenTabBar
 // and auto-hide are overridden there so required controls cannot become unreachable).
+// "Active monitor" means the monitor containing this managed window, not the
+// mouse/foreground OS window. Maximization fills that monitor's OS work area.
 // Maximized windows accept docking unless the caller explicitly passes NoDocking.
 // Incoming tabs/splits share a work-area-sized floating host. Restoring the maximized
 // window restores only that window; dock peers remain in their current layout.

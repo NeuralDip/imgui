@@ -41,6 +41,7 @@ Index of this file:
 #endif
 
 #include "imgui.h"
+#include "sv/sv_tooltips.h"
 #ifndef IMGUI_DISABLE
 #include "imgui_internal.h"
 
@@ -384,7 +385,7 @@ void ImGui::TextAlignedV(float align_x, float width, const char* fmt, va_list ar
     RenderTextEllipsis(window->DrawList, pos, pos_max, pos_max.x, text, text_end, &text_size);
 
     if (size.x < text_size.x && IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_ForTooltip))
-        SetTooltip("%.*s", (int)(text_end - text), text);
+        SetTooltip(SvImGui::Tooltips::Core::TextRangeFormat, (int)(text_end - text), text);
 }
 
 void ImGui::LabelText(const char* label, const char* fmt, ...)
@@ -6686,7 +6687,7 @@ bool ImGui::ColorButton(const char* desc_id, const ImVec4& col, ImGuiColorEditFl
         ColorButton(desc_id, col, flags);
         PopItemFlag();
         SameLine();
-        TextEx("Color");
+        TextEx(SvImGui::Tooltips::Core::DragColorPreview);
         EndDragDropSource();
     }
 
@@ -6735,16 +6736,16 @@ void ImGui::ColorTooltip(const char* text, const float* col, ImGuiColorEditFlags
     if ((flags & ImGuiColorEditFlags_InputRGB) || !(flags & ImGuiColorEditFlags_InputMask_))
     {
         if (flags & ImGuiColorEditFlags_NoAlpha)
-            Text("#%02X%02X%02X\nR: %d, G: %d, B: %d\n(%.3f, %.3f, %.3f)", cr, cg, cb, cr, cg, cb, col[0], col[1], col[2]);
+            Text(SvImGui::Tooltips::Core::RGB, cr, cg, cb, cr, cg, cb, col[0], col[1], col[2]);
         else
-            Text("#%02X%02X%02X%02X\nR:%d, G:%d, B:%d, A:%d\n(%.3f, %.3f, %.3f, %.3f)", cr, cg, cb, ca, cr, cg, cb, ca, col[0], col[1], col[2], col[3]);
+            Text(SvImGui::Tooltips::Core::RGBA, cr, cg, cb, ca, cr, cg, cb, ca, col[0], col[1], col[2], col[3]);
     }
     else if (flags & ImGuiColorEditFlags_InputHSV)
     {
         if (flags & ImGuiColorEditFlags_NoAlpha)
-            Text("H: %.3f, S: %.3f, V: %.3f", col[0], col[1], col[2]);
+            Text(SvImGui::Tooltips::Core::HSV, col[0], col[1], col[2]);
         else
-            Text("H: %.3f, S: %.3f, V: %.3f, A: %.3f", col[0], col[1], col[2], col[3]);
+            Text(SvImGui::Tooltips::Core::HSVA, col[0], col[1], col[2], col[3]);
     }
     EndTooltip();
 }
@@ -9148,9 +9149,9 @@ int ImGui::PlotEx(ImGuiPlotType plot_type, const char* label, float (*values_get
             const float v0 = values_getter(data, (v_idx + values_offset) % values_count);
             const float v1 = values_getter(data, (v_idx + 1 + values_offset) % values_count);
             if (plot_type == ImGuiPlotType_Lines)
-                SetTooltip("%d: %8.4g\n%d: %8.4g", v_idx, v0, v_idx + 1, v1);
+                SetTooltip(SvImGui::Tooltips::Core::PlotLinesFormat, v_idx, v0, v_idx + 1, v1);
             else if (plot_type == ImGuiPlotType_Histogram)
-                SetTooltip("%d: %8.4g", v_idx, v0);
+                SetTooltip(SvImGui::Tooltips::Core::PlotHistogramFormat, v_idx, v0);
             idx_hovered = v_idx;
         }
 
@@ -11143,7 +11144,7 @@ bool    ImGui::TabItemEx(ImGuiTabBar* tab_bar, const char* label, bool* p_open, 
         // FIXME: We may want disabled tab to still display the tooltip?
         if (text_clipped && g.HoveredId == id && !held)
             if (!(tab_bar->Flags & ImGuiTabBarFlags_NoTooltip) && !(tab->Flags & ImGuiTabItemFlags_NoTooltip))
-                SetItemTooltip("%.*s", (int)(FindRenderedTextEnd(label) - label), label);
+                SetItemTooltip(SvImGui::Tooltips::Core::TextRangeFormat, (int)(FindRenderedTextEnd(label) - label), label);
     }
 
     // Restore main window position so user can draw there

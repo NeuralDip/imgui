@@ -73,7 +73,12 @@ bool StepCombo(ComboState& state, ComboAction action, const std::vector<ComboIte
 bool FilteredCombo(const char* label, Id& committed, const std::vector<ComboItem>& items,
                    ComboState& state, bool show_filter = true);
 
-struct TableColumn { Id id = 0; std::string label; };
+struct TableColumn
+{
+    Id id = 0;
+    std::string label;
+    ImGuiTableColumnFlags flags = ImGuiTableColumnFlags_None;
+};
 // Instantiate in the APPLICATION, one per affected table. Record inverse
 // mutations only after successful user commits (not drafts/rejections/undo).
 // Actions capture stable IDs and app-owned data lifetimes, never visible indices.

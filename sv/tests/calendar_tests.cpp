@@ -1,8 +1,13 @@
 #include "sv/sv_calendar.h"
 #include "imgui_internal.h"
 #include "backends/imgui_impl_null.h"
+#include <algorithm>
+#include <cerrno>
 #include <chrono>
+#include <cctype>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <limits>
@@ -96,6 +101,66 @@ void ProjectionTests()
     Throws([&] { BuildCalendarDays({&a, &a}, {0, 7}, zone); });
     Throws([&] { BuildCalendarDays({nullptr}, {0, 7}, zone); });
 }
+void LayoutTests()
+{
+    for (const auto view : {CalendarView::Week, CalendarView::Month, CalendarView::Quarter})
+        for (const int quarter_weeks : {12, 13})
+        {
+            CalendarOptions options;
+            options.quarter_weeks = quarter_weeks;
+            CalendarUiState state;
+            state.view = view;
+            for (const auto anchor : {CalendarDayFromDate(1, 1, 1),
+                                      CalendarDay(0), CalendarDayFromDate(9999, 12, 31)})
+            {
+                state.anchor = anchor;
+                const auto period = CalendarVisiblePeriod(state, options);
+                const auto days = BuildCalendarDays({}, period, {});
+                const float slot = view == CalendarView::Quarter ? 52.f : 130.f;
+                int previous_rows = period.days;
+                for (const float width : {0.f, 1.f, slot * 7 - 1, slot * 7,
+                         slot * 8 - 1, slot * 8, slot * 13, slot * 91,
+                         std::numeric_limits<float>::max()})
+                {
+                    const auto layout = CalculateCalendarLayout(view, period.days, width);
+                    CHECK(layout.columns >= 7 && layout.columns <= period.days);
+                    CHECK(layout.columns == (view == CalendarView::Week ? 7 :
+                        static_cast<int>(std::max(7.f, std::min(static_cast<float>(period.days),
+                                                               std::floor(width / slot))))));
+                    CHECK(layout.rows == (period.days + layout.columns - 1) / layout.columns);
+                    CHECK(layout.rows <= previous_rows);
+                    CHECK(layout.content_width == std::max(width, slot * 7));
+                    if (view == CalendarView::Week)
+                        CHECK(layout.columns == 7 && layout.rows == 1);
+                    else if (width == slot * 8)
+                        CHECK(layout.columns == 8);
+                    else if (width == slot * 13)
+                        CHECK(layout.columns == 13);
+                    for (int i = 0; i < period.days; ++i)
+                    {
+                        CHECK(days[i].day == period.first + i);
+                        const int row = i / layout.columns, col = i % layout.columns;
+                        CHECK(row < layout.rows && row * layout.columns + col == i);
+                    }
+                    previous_rows = layout.rows;
+                }
+                CHECK(days.front().day >= CalendarDayFromDate(1, 1, 1));
+                CHECK(days.back().day <= CalendarDayFromDate(9999, 12, 31));
+                if (view == CalendarView::Quarter && quarter_weeks == 13)
+                {
+                    const auto layout = CalculateCalendarLayout(view, period.days, slot * 8);
+                    CHECK(layout.rows == 12 && period.days % layout.columns == 3);
+                }
+            }
+        }
+    Throws([] { CalculateCalendarLayout(CalendarView::Month, 28, -1); });
+    Throws([] { CalculateCalendarLayout(CalendarView::Month, 28, std::numeric_limits<float>::infinity()); });
+    Throws([] { CalculateCalendarLayout(CalendarView::Month, 28, std::numeric_limits<float>::quiet_NaN()); });
+    Throws([] { CalculateCalendarLayout(CalendarView::Month, 29, 1000); });
+    Throws([] { CalculateCalendarLayout(CalendarView::Quarter, 92, 1000); });
+    Throws([] { CalculateCalendarLayout(CalendarView::Week, 28, 1000); });
+    Throws([] { CalculateCalendarLayout(static_cast<CalendarView>(99), 7, 1000); });
+}
 struct Session
 {
     ImGuiContext* context;
@@ -157,9 +222,12 @@ struct Session
     {
         ImGui::SetCurrentContext(context);
         ImGui_ImplNull_NewFrame();
+        ImGui::GetIO().DisplaySize = ImVec2(std::max(1920.f, options.size.x + 80),
+                                           std::max(1080.f, options.size.y + 160));
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(10, 10));
-        ImGui::SetNextWindowSize(ImVec2(1160, 850));
+        ImGui::SetNextWindowSize(ImVec2(std::max(1160.f, options.size.x + 40),
+                                       std::max(850.f, options.size.y + 120)));
         ImGui::Begin("CalendarTest", nullptr, ImGuiWindowFlags_NoSavedSettings);
         origin = ImGui::GetCursorScreenPos();
         if (capture_text)
@@ -196,6 +264,14 @@ struct Session
                 return window;
         return nullptr;
     }
+    ImGuiWindow* Grid()
+    {
+        for (auto* window : context->Windows)
+            if (window->Active && std::strstr(window->Name, "/grid_") &&
+                !std::strstr(window->Name, "/cell_"))
+                return window;
+        return nullptr;
+    }
     ImGuiWindow* FirstCell(int index = 0)
     {
         for (auto* window : context->Windows)
@@ -213,6 +289,146 @@ struct Session
         return count;
     }
 };
+void ReflowWidgetTests()
+{
+    for (const auto view : {CalendarView::Month, CalendarView::Quarter})
+        for (const int quarter_weeks : {12, 13})
+        for (const auto anchor : {CalendarDayFromDate(1, 1, 1),
+                                  CalendarDay(0), CalendarDayFromDate(9999, 12, 31)})
+        {
+            Session session;
+            session.options.initial_view = view;
+            session.options.initial_anchor = anchor;
+            session.options.quarter_weeks = quarter_weeks;
+            // Force vertical overflow at narrow widths as well as reflow.
+            session.options.size.y = 240;
+            const float slot = view == CalendarView::Quarter ? 52.f : 130.f;
+            float previous_height = std::numeric_limits<float>::max();
+            ImGuiID first_id = 0, grid_id = 0;
+            for (const int columns : {1, 7, 8, 13, 28, 91})
+            {
+                session.options.size.x = columns * slot + 20;
+                session.Frame(); session.Frame(); session.Frame(); session.Frame();
+                auto* grid = session.Grid();
+                CHECK(grid != nullptr);
+                if (!grid) return;
+                auto* table = ImGui::TableFindByID(grid->GetID("days"));
+                CHECK(table != nullptr);
+                if (!table) return;
+                const auto period = CalendarVisiblePeriod(*session.state, session.options);
+                const int expected_columns = std::max(7, std::min(columns, period.days));
+                CHECK(table->ColumnsCount == expected_columns);
+                CHECK(table->CurrentRow + 1 == (period.days + expected_columns - 1) / expected_columns);
+                if (columns >= 7)
+                    CHECK(grid->ScrollMax.x == 0 && !grid->ScrollbarX);
+                else
+                    CHECK(grid->ScrollMax.x > 0 && grid->ScrollbarX);
+                CHECK(grid->ContentSize.y <= previous_height);
+                previous_height = grid->ContentSize.y;
+                CHECK(session.FirstCell(period.days) == nullptr); // No extra dates.
+                auto* first = session.FirstCell();
+                CHECK(first != nullptr);
+                if (!first) return;
+                if (!first_id) { first_id = first->ID; grid_id = grid->ID; }
+                CHECK(first->ID == first_id && grid->ID == grid_id);
+                for (int i = 0; i < period.days; ++i)
+                {
+                    auto* cell = session.FirstCell(i);
+                    CHECK(cell != nullptr);
+                    if (!cell) continue;
+                    if (i % expected_columns)
+                        CHECK(cell->Pos.x > session.FirstCell(i - 1)->Pos.x);
+                    else
+                        CHECK(cell->Pos.x == first->Pos.x);
+                    if (i >= expected_columns)
+                        CHECK(cell->Pos.y > session.FirstCell(i - expected_columns)->Pos.y);
+                }
+            }
+        }
+}
+void WeekOverflowTests()
+{
+    Session session;
+    session.options.size = ImVec2(450, 240);
+    for (int i = 0; i < 80; ++i)
+    {
+        CalendarObject object;
+        object.id = "week-overflow-" + std::to_string(i);
+        object.utc_seconds = 43200;
+        session.objects.push_back(std::move(object));
+    }
+    session.Frame(); session.Frame(); session.Frame();
+    auto* objects = session.FirstObjects();
+    auto* grid = session.Grid();
+    CHECK(objects && grid);
+    if (!objects || !grid) return;
+    CHECK(objects->ScrollMax.y > 0 && objects->ScrollbarY);
+    CHECK(grid->ScrollMax.x > 0 && grid->ScrollbarX);
+    const auto object_id = objects->ID;
+    ImGui::GetIO().AddMousePosEvent(objects->Pos.x + 20, objects->Pos.y + 25);
+    session.Frame();
+    ImGui::GetIO().AddMouseWheelEvent(0, -3);
+    session.Frame(); session.Frame();
+    CHECK(objects->Scroll.y > 0 && session.state->scroll[0] > 0);
+    const float saved_scroll = session.state->scroll[0];
+    ImGui::SetScrollX(grid, 100);
+    session.Frame(); session.Frame();
+    const float grid_scroll = session.state->grid_scroll_x;
+    CHECK(grid_scroll > 0);
+    session.visible = false; session.Frame(); session.Frame();
+    session.visible = true; session.Frame(); session.Frame(); session.Frame();
+    CHECK(session.FirstObjects()->ID == object_id);
+    CHECK(session.FirstObjects()->Scroll.y == saved_scroll);
+    CHECK(session.Grid()->Scroll.x == grid_scroll);
+    // Week remains seven columns after widening, with the same day/list IDs.
+    session.options.size.x = 1800;
+    session.Frame(); session.Frame(); session.Frame();
+    CHECK(session.FirstObjects()->ID == object_id);
+    CHECK(session.FirstObjects()->Scroll.y == saved_scroll);
+    CHECK(session.FirstObjects()->ScrollMax.y > 0);
+    CHECK(ImGui::TableFindByID(session.Grid()->GetID("days"))->ColumnsCount == 7);
+    CHECK(session.Grid()->ScrollMax.x == 0);
+    std::size_t size = 0;
+    const char* bytes = ImGui::SaveIniSettingsToMemory(&size);
+    const std::string saved(bytes, size);
+    Session restored;
+    restored.options.size = session.options.size;
+    restored.objects = session.objects;
+    ImGui::LoadIniSettingsFromMemory(saved.data(), saved.size());
+    restored.Frame(); restored.Frame(); restored.Frame();
+    CHECK(restored.state->view == CalendarView::Week);
+    CHECK(restored.state->scroll[0] == saved_scroll);
+    CHECK(restored.FirstObjects()->Scroll.y == saved_scroll);
+}
+void ReflowScrollTests()
+{
+    Session session;
+    session.options.initial_view = CalendarView::Month;
+    session.options.size = ImVec2(940, 240);
+    for (int i = 0; i < 40; ++i)
+    {
+        CalendarObject object;
+        object.id = "month-reflow-" + std::to_string(i);
+        object.utc_seconds = 43200;
+        session.objects.push_back(std::move(object));
+    }
+    session.Frame(); session.Frame(); session.Frame();
+    auto* objects = session.FirstObjects();
+    CHECK(objects != nullptr);
+    if (!objects) return;
+    const auto id = objects->ID;
+    ImGui::SetScrollY(objects, 100);
+    session.Frame(); session.Frame();
+    CHECK(session.state->scroll[0] > 0);
+    const float scroll = session.state->scroll[0];
+    for (const float width : {1060.f, 1710.f, 940.f})
+    {
+        session.options.size.x = width;
+        session.Frame(); session.Frame(); session.Frame();
+        CHECK(session.FirstObjects()->ID == id);
+        CHECK(session.FirstObjects()->Scroll.y == scroll && session.state->scroll[0] == scroll);
+    }
+}
 bool HasColor(const ImDrawList* draw, ImU32 color)
 {
     for (const auto& vertex : draw->VtxBuffer)
@@ -496,7 +712,45 @@ void ViewControlsTests()
     click_view("Week", CalendarView::Week);
     CHECK(session.state->anchor == -1); // Switching view preserves the anchor.
 }
-void WorkloadTests()
+double ParseBenchmarkMaxMs(int argc, const char* const* argv)
+{
+    double threshold = 0;
+    for (int i = 1; i < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--benchmark-max-ms") != 0 || threshold != 0 || i + 1 == argc)
+            throw std::invalid_argument("Usage: sv_calendar_tests [--benchmark-max-ms positive-finite-ms]");
+        const char* value = argv[++i];
+        char* end = nullptr;
+        errno = 0;
+        threshold = std::strtod(value, &end);
+        if (value == end || std::isspace(static_cast<unsigned char>(*value)) ||
+            *end != '\0' || errno == ERANGE || !std::isfinite(threshold) || threshold <= 0)
+            throw std::invalid_argument("--benchmark-max-ms requires a positive finite number");
+    }
+    return threshold;
+}
+void BenchmarkArgumentTests()
+{
+    const char* none[] = {"tests"};
+    CHECK(ParseBenchmarkMaxMs(1, none) == 0);
+    for (const char* value : {"0.01", "16.667", "1e3"})
+    {
+        const char* args[] = {"tests", "--benchmark-max-ms", value};
+        CHECK(ParseBenchmarkMaxMs(3, args) > 0);
+    }
+    for (const char* value : {"", "0", "-1", "nan", "inf", "1ms", " 2", "2 ", "1e999", "1e-999"})
+    {
+        const char* args[] = {"tests", "--benchmark-max-ms", value};
+        Throws([&] { ParseBenchmarkMaxMs(3, args); });
+    }
+    const char* missing[] = {"tests", "--benchmark-max-ms"};
+    const char* unknown[] = {"tests", "--benchmark"};
+    const char* duplicate[] = {"tests", "--benchmark-max-ms", "10", "--benchmark-max-ms", "20"};
+    Throws([&] { ParseBenchmarkMaxMs(2, missing); });
+    Throws([&] { ParseBenchmarkMaxMs(2, unknown); });
+    Throws([&] { ParseBenchmarkMaxMs(5, duplicate); });
+}
+void WorkloadTests(double benchmark_max_ms)
 {
     Session session;
     session.options.initial_view = CalendarView::Quarter;
@@ -517,16 +771,30 @@ void WorkloadTests()
     const double ms = std::chrono::duration<double, std::milli>(
         std::chrono::steady_clock::now() - start).count() / 30;
     std::printf("Quarter workload: 91 days x 99 objects, headless mean %.3f ms/frame\n", ms);
-    // Report timing, not a load-sensitive CI assertion. Reference-desktop FPS
-    // includes a real renderer and must be certified in that environment.
+    std::printf("Headless CPU workload timing only; not rendered hardware FPS certification.\n");
+    // No load-sensitive assertion unless the host explicitly supplies a budget.
+    // Reference-desktop FPS includes a renderer and requires separate validation.
+    if (benchmark_max_ms > 0)
+    {
+        std::printf("Enforcing headless mean frame threshold: %.6g ms\n", benchmark_max_ms);
+        CHECK(ms <= benchmark_max_ms);
+    }
 }
 }
-int main()
+int main(int argc, char** argv)
 {
+    double benchmark_max_ms = 0;
+    try { benchmark_max_ms = ParseBenchmarkMaxMs(argc, argv); }
+    catch (const std::invalid_argument& ex)
+    {
+        std::fprintf(stderr, "%s\n", ex.what());
+        return 2;
+    }
     try
     {
-        DateTests(); ProjectionTests(); WidgetTests(); IdentityAndAppearanceTests();
-        UpdatedPresentationTests(); ViewControlsTests(); WorkloadTests();
+        DateTests(); ProjectionTests(); LayoutTests(); ReflowWidgetTests(); WeekOverflowTests(); ReflowScrollTests();
+        WidgetTests(); IdentityAndAppearanceTests(); UpdatedPresentationTests(); ViewControlsTests();
+        BenchmarkArgumentTests(); WorkloadTests(benchmark_max_ms);
     }
     catch (const std::exception& ex)
     {

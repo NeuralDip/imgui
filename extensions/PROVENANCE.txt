@@ -1,0 +1,24 @@
+Integrated ImGui extension sources (not separate widget repositories):
+
+imgui_rich_md/
+  Upstream: https://github.com/pthom/imgui_rich_md
+  Source revision: addfcd039b93a166e3493f8df2fb9c29b12e3817
+  Imported with the local raw-render-hook modifications present on 2026-12-06.
+  License: imgui_rich_md/LICENSE (MIT); additional notices:
+  imgui_rich_md/THIRD_PARTY_LICENSES.md and source headers.
+  The bundled stb_image utility retains its original license in its header.
+
+node_editor/
+  Upstream: https://github.com/thedmd/imgui-node-editor
+  Source revision: 021aa0ea4da13fed864bafb2a92d4c5205076866
+  Imported with the local FloorRect compatibility change present on 2026-12-06.
+  License: node_editor/LICENSE (MIT); source headers retain original notices.
+  Includes its crude_json utility; excludes its old ImGui copy, DXSDK,
+  example application frameworks, external utilities, and build products.
+
+Non-ImGui library dependency, intentionally retained as a submodule:
+  ../external/md4c
+  Upstream: https://github.com/mity/md4c.git
+  Revision: f9e5eb232b95b737373ae706648cb75bd259ed1a
+  License: ../external/md4c/LICENSE.md (MIT)
+  Initialize with: git submodule update --init --recursive
