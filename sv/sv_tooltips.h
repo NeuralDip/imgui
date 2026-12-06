@@ -516,6 +516,185 @@ static const char ThisIsMostlyExposedToFacilitateUnderstandingThatA[] = "This is
 static const char UseCtrlWheelToZoom[] = "Use Ctrl+Wheel to zoom";
 static const char Assets[] = "%d assets";
 }
+// SpecVroom application wording (REQ.IMGU.ARC.NFUN.00120 / .00130): every static
+// tooltip string and every dynamic tooltip format template used by the app windows
+// lives here, so no window hard-codes tooltip wording. Printf templates keep the
+// runtime values in argument positions; {name} templates are substituted by
+// SvImGui::Tooltips::Detail::Format through the App::Format helper.
+namespace App
+{
+// ---- Console window
+static const char ClearConsole[] = "Clear the console (removes every logged message)";
+
+// ---- Comparison window
+static const char FilterColumn[] = "Filter this column.\n\"a\": contains a   \"a,b\": contains a or b   \"-a\": does not contain a";
+static const char StatusHintFormat[] = "%s\nClick several to show their rows together.";
+static const char ShowAddedRows[] = "Show the added rows.";
+static const char ShowRemovedRows[] = "Show the removed rows.";
+static const char ShowModifiedRows[] = "Show the modified rows.";
+static const char ShowUnchangedRows[] = "Show the unchanged rows.";
+static const char SelectInOverview[] = "Selects, in the Overview table, the rows shown here (type and column filters applied).\nOnly the ids are passed: the Overview selects the rows with those ids in the version it shows.";
+static const char SendToTerminal[] = "Same selection in the Overview, which then keeps only those rows (\"Hide unselected\"),\nand the structure is ticked in the Terminal's \"Include Data\": the AI gets these rows.\nUntick \"Hide unselected\" in the Overview to go back to every row.";
+
+// ---- Overview window
+static const char ProjectFilterCombo[] = "Project: only its modules are listed in the next drop down.\nThe filter box accepts \"abc\", \"abc,def\" and \"-abc\".";
+static const char EditsCannotBeSavedFormat[] = "The edits cannot be saved in version \"%s\": %s";
+static const char DiscardChanges[] = "Forgets everything that has not been applied yet:\nthe edited, added and deleted rows, the typed version and the changes of the projects / modules made in Settings > Projects & Modules.";
+static const char VersionProblemFormat[] = "Version: %s";
+static const char VersionWrittenFormat[] = "Version the next Apply writes: %s.\n%s";
+static const char VersionFrozen[] = "It is frozen: it cannot be updated.";
+static const char VersionExists[] = "It exists: Apply updates it.";
+static const char VersionCreated[] = "It does not exist yet: Apply creates it (same major version as an older one: only the changed rows are stored; new major version: all the rows).";
+static const char FreezeFrozen[] = "This version is frozen.";
+static const char FreezeReady[] = "Freezes the version: it can not be updated anymore.";
+static const char FreezeBlocked[] = "Needs an existing version and no pending changes (press Apply first).";
+static const char ShowSelectedRows[] = "Shows only the rows that are selected now (select some rows first).\nThe rows that are hidden are not sent to the Terminal (Include Data) and are not drawn in the Graph.\nUntick it to see every row again (the column filters keep working).";
+static const char ImportCsv[] = "Adds the lines of a CSV file as new rows.\nOnly the columns of the file that match a column of the table are read.";
+static const char PasteClipboard[] = "Adds the lines copied from a spreadsheet as new rows (Ctrl+Shift+V).\nTo paste over existing cells click the first cell and press Ctrl+V.";
+static const char ExportCsv[] = "Saves the rows shown (column filters and sort applied) to a CSV file.";
+static const char VersionLocked[] = "Apply the pending edits before loading another version.";
+static const char VersionLoaded[] = "Versions of the module. The one picked is loaded: its first table (same major version) with the later ones laid on top.";
+static const char CompareTo[] = "Compares the version shown with the one picked on the right.\nThe earliest of the two is the base.";
+static const char FilteredFormat[] = "Filtered: %s";
+
+// ---- Graph window
+static const char StructuresCombo[] = "Structures shown in the graph. Each one has its own node border color.\nOnly the rows that pass the filters of the Overview are used.";
+static const char PickNodeColor[] = "Click to choose the color of the nodes of this structure";
+static const char NoOverlap[] = "Pushes nodes apart when they touch (after expanding / collapsing a node, a drag...).\nThe update rate, gap, passes and easing speed are in Settings > Graph.";
+static const char HideUnlinked[] = "Hides the nodes that have no link to draw.\nA link of a member that is unchecked in the legend does not count.";
+static const char FindHighlight[] = "Highlights (bright, thicker border) the nodes that hold this text in any of their fields.\nNot case sensitive.";
+static const char DanglingRefsFormat[] = "%d reference(s) to ids that are not shown (missing, filtered out or in an unchecked structure) were ignored";
+static const char HideMembers[] = "Hide the members";
+static const char ShowMembers[] = "Show all the members";
+static const char StructureFormat[] = "Structure: %s";
+static const char ValuePreview[] = "%s";
+
+// ---- Settings window (row tooltips)
+static const char ServerAddress[] = "Host name or IP address, or a full address:\n  192.168.1.20\n  https://api.openai.com\n  https://openrouter.ai/api/v1  (base path of the host)";
+static const char PortHint[] = "0 = the default port of the address scheme (80 for http, 443 for https).\nA port written inside the address (host:port) wins over this field.";
+static const char RemoteLooksForFormat[] = "Reaches the remote location with the user name and password below and looks for %s.\nNothing is written.";
+static const char BackupRemoteLists[] = "Reaches the remote folder with the user name and password below and lists it.\nNothing is written.";
+static const char BackupCompare[] = "Compares the local folder with the remote one, folder by folder (name and size of the files, recursively).\nNothing is written. The result is shown in the Backup window: green = same, yellow = different.";
+static const char ProjectConcept[] = "A project is a named container of modules.\nSelect one to see its modules below and to add modules to it (click it again to unselect it).";
+static const char ModulesConcept[] = "The modules are what the Overview shows (one set of tables each).\nA module belongs to one or more projects.\nA removed module keeps its data in the database: adding a module of the same name again brings it back.";
+static const char ModuleProjectsConcept[] = "The projects the selected module belongs to. A module needs at least one.";
+static const char ModuleNeedsProject[] = "A module needs at least one project: tick another one first.";
+static const char ModuleNotPossibleFormat[] = "Not possible: %s would be left without project.\nMove %s to another project first (Module Projects).";
+static const char InstructionsForMembers[] = "Instructions given to the AI for one member of a structure, only for the selected module,\nin addition to the description of the member (Settings > Structures).\nThey are sent with the table data (Terminal > Include Data).";
+static const char MemberTypeDescriptionFormat[] = "%s%s%s%s";
+static const char TickToAddMemberInstructions[] = "\n\nTick to add instructions for this member in this module.";
+static const char ArchiveProject[] = "Hides the selected project (and its notes) in the other windows.\nNothing is deleted from the files or the database. Archived projects are listed below, where they can be restored.";
+static const char UpdateServerUrl[] = "Folder of the update server, e.g. https://example.com/specvroom/ or C:\\Updates\\\nThe program reads <path>/latest.json and downloads/copies the exe named inside it from the same folder.\nSupports HTTP/HTTPS URLs and local Windows paths (C:\\... or \\\\server\\share\\...).";
+static const char AutoUpdate[] = "Check for a new version while the splash screen is shown and install it automatically.\nHelp > Check for updates works without it.";
+static const char FontSize[] = "Size of the font used by every window of the application. The change is shown at once; Apply keeps it for the next sessions.";
+static const char CsvFolder[] = "Folder the CSV import / export dialogs of the Overview window start in";
+static const char ChatHistoryFolder[] = "Every chat exchange is appended to <folder>/<target>_<model>_<date time>.txt\nA new file is started with every application session and whenever the model changes";
+static const char ConsoleLogsFolder[] = "The console messages are written to <folder>/ConsoleLog_<session date>.log";
+static const char NotesLocalRequired[] = "REQUIRED. Folder of the local copy of the notes (Browse... or type a path). It is created when it does not exist.";
+static const char NotesRemoteOptional[] = "Optional second copy on a server: https://host/folder, http://host/folder, ftp://host/folder, ftps://host/folder or sftp://host/folder\n<folder>/Notes.snt is read and written (or the URL itself when it ends with .snt). Leave empty to work with the local copy only.\nsftp: sftp://host/folder is an absolute path on the server, sftp://host/~/folder is relative to the home folder of the user.\nPlain http and ftp send the password in clear text: prefer https, ftps or sftp.";
+static const char SiLocalRequired[] = "REQUIRED. Folder of the local copy of the SI data, in the file SI.ssi (Browse... or type a path). It is created when it does not exist.\nIt can be the same folder as the one of the notes: the notes are kept in Notes.snt, the SI data in SI.ssi.";
+static const char SiRemoteOptional[] = "Optional second copy on a server: https://host/folder, http://host/folder, ftp://host/folder, ftps://host/folder or sftp://host/folder\n<folder>/SI.ssi is read and written (or the URL itself when it ends with .ssi). Leave empty to work with the local copy only.\nIt can be the same location as the one of the notes (Notes.snt and SI.ssi are different files).\nPlain http and ftp send the password in clear text: prefer https, ftps or sftp.";
+static const char RemoteUserName[] = "Login of the REMOTE location (http[s] Basic, ftp[s], sftp). Optional: leave empty when it needs none.";
+static const char RemotePassword[] = "Password of the REMOTE location (http[s] Basic, ftp[s], sftp). Optional: leave empty when it needs none.";
+static const char BackupRemoteUserName[] = "Login of the REMOTE folder. Optional: leave empty when it needs none.";
+static const char BackupRemotePassword[] = "Password of the REMOTE folder. Optional: leave empty when it needs none.";
+static const char AttachmentsLocation[] = "Folder that holds the attachments of the notes: one sub folder per note, named after the Uid of the note (Uid column of the Notes window).\nThe sub folder is created when the \"Attachments\" button of the Notes window is used. Local folder (not synchronized with the remote location).";
+static const char BackupLocalFolder[] = "Folder of the local copy (Browse... or type a path). It is the root of the left tree of the Backup window.";
+static const char GraphUpdateRate[] = "How many times per second the node positions are recalculated.\nThe nodes always glide smoothly towards the result, so a low value only makes them react later:\nuse it on slow machines / with many nodes.";
+static const char GraphNodeGap[] = "Pixels kept between the borders of two nodes.";
+static const char GraphSolverPasses[] = "Relaxation passes per update. More passes separate crowded nodes in fewer updates, at a higher cost per update.";
+static const char GraphEasingSpeed[] = "How fast the nodes glide to their new position (1/s). Higher = snappier, lower = slower and softer.";
+static const char BackupRemoteFolder[] = "Remote copy: https://host/folder, http://host/folder, ftp://host/folder, ftps://host/folder or sftp://host/folder\nhttp / https must be a WebDAV folder (a plain web server cannot list, upload or delete files).\nftp: ftp://host/folder is relative to the login folder, ftp://host//folder is absolute.\nsftp: sftp://host/folder is an absolute path on the server, sftp://host/~/folder is relative to the home folder of the user.\nPlain http and ftp send the password in clear text: prefer https, ftps or sftp.";
+
+// ---- Backup window
+static const char ReadLocalAgain[] = "Reads the local folders again (and forgets the colors of the last comparison).";
+static const char CheckDifferences[] = "Compares the local folder with the remote one (name and size of the files, recursively). The remote is read in one go\nwhen the server allows it (WebAPI, or WebDAV). Nothing is written.";
+static const char AutoCheck[] = "Checks the differences by itself: when the remote folder is reached, when the folders are read\nfor the first time and after every copy / delete.";
+static const char FolderDeltaFormat[] = "Local: %s\nRemote: %s\nDelta = local - remote (+ : the local folder is bigger).";
+static const char FolderIdentical[] = "Identical to the remote folder (including every sub folder).";
+static const char FolderDifferent[] = "Different from the remote folder (missing, other content, or a different sub folder).";
+static const char DelLocal[] = "Delete the selected item(s) of the local table.";
+static const char CopyToRemote[] = "Copy the selected item(s) of the local table to the same folder on the remote.";
+static const char MoveToLocal[] = "Move the selected item(s) of the remote table to the local folder.";
+static const char CopyToLocal[] = "Copy the selected item(s) of the remote table to the same folder locally.";
+static const char DelRemote[] = "Delete the selected item(s) of the remote table.";
+static const char SyncCurrent[] = "Synchronizes the selected folder and everything below it: files missing on one side are copied to the other,\nand when a file differs the newer version replaces the older one. Nothing is deleted.";
+static const char SyncAll[] = "Same as \"Sync current\", for the whole local folder.";
+
+// ---- Terminal window
+static const char RemoveFile[] = "Remove this file";
+static const char AttachedFileFormat[] = "%s%s";
+static const char AttachedFileSkipped[] = "\n\nThe selected model does not accept this: it will be skipped.";
+static const char IncludeData[] = "Choose the structure tables whose data is appended (as JSON, with the database id of every row)\nto the system prompt of every prompt sent, so the AI can work on them.\nThe column filters of each table are applied to that table: only the filtered rows are sent.\nWhen the AI answers with JSON rows of these structures they can be loaded in the tables.";
+static const char StageChanges[] = "Loads the changes of this text in the table of the Overview window.\nNothing is written to the database until you press Apply there.";
+static const char PromptHistoryFormat[] = "The last %d prompts (kept between sessions).\nIn the editor: Ctrl+Up / Ctrl+Down.";
+static const char PromptHistoryEntry[] = "%s";
+static const char ContextBytes[] = "System prompt + conversation + the text being typed.\nThe token count is an estimate (4 bytes per token).";
+static const char RefreshContext[] = "Reads the context size from the server again\n(after loading / reloading the model in LM Studio, for instance).";
+static const char ShowContext[] = "Opens a window with the complete text of the context:\nsystem prompt, instructions, data and conversation.";
+static const char EnableThinking[] = "Asks the model to think before answering (only models/servers that support it).";
+static const char ShowThinking[] = "Shows the thought process of the model in the conversation.";
+static const char MarkdownToggle[] = "Shows headings, lists, code blocks, bold / italic and links of the replies with the Markdown formatting removed / colored.\nUntick it to see the reply exactly as the AI wrote it.";
+static const char LoadChat[] = "Continues a discussion saved in a chat history file\n(Settings > General > Chat History): its prompts and replies become the\nconversation and the next prompt sends them as context.\nDropping the file on the Files zone only attaches it as a document.";
+static const char AIEditStatus[] = "%s";
+static const char StageAIChanges[] = "Loads the changes in the table of the Overview window:\nnew rows, edited cells (yellow) and rows to delete (red).\nNothing is written to the database until you press Apply there.\n\nSelect text in the conversation to load only that part.";
+static const char EditReply[] = "Opens the selection (or the JSON of the last reply) in an editor, to fix it\nand load it in the table from there.";
+// Modality row of the Files panel (the name is the row label, the tip is the modality wording)
+static const char ModalityText[] = "Plain text prompts.";
+static const char ModalityDocs[] = "Text based files (txt, md, csv, json, source code ...): their text is put in the prompt.\nWorks with every model. PDF / Word files are not supported.";
+static const char ModalityImageKnown[] = "Image input (vision model).";
+static const char ModalityImageUnknown[] = "The server does not report it. Tick \"It accepts images\" in the Files section if the model does.";
+static const char ModalityAudioKnown[] = "Audio input (wav / mp3).";
+static const char ModalityAudioUnknown[] = "The server does not report it. Tick \"It accepts audio\" in the Files section if the model does.";
+
+// ---- SI window
+static const char SwitchToEditorNoHighlight[] = "Switches to the editor (it cannot highlight the matches).";
+static const char CopyWholeText[] = "Copies the whole text.";
+static const char ReadOnlyViewHighlight[] = "Read only view: the matches of the filter are highlighted.";
+static const char AddObjectFormat[] = "Adds a new %s and selects it.";
+static const char RemoveObjects[] = "Removes the selected objects (asks first).";
+static const char UnselectObjects[] = "Unselects every object of this list.";
+static const char LinkObjects[] = "Links every selected topic with every selected property.";
+static const char UnlinkObjects[] = "Removes the links between the selected topics and the selected properties.";
+static const char SiSearchFilter[] = "Lists only the objects whose title or text contains the text, in ALL the lists (not case sensitive).\nA phrase works too. \"a,b\": contains a or b   \"-a\": does not contain a.\nThe matches are highlighted in the read only view of the text.";
+static const char ClearFilter[] = "Clears the filter.";
+static const char SiSyncNow[] = "Synchronizes now: saves the pending changes, reads the local copy again and merges the remote copy (when there is one).\nChanges made on another computer only arrive this way (or when the remote copy is retried after a failure).";
+static const char CancelAiRequest[] = "Cancels the request to the AI.";
+static const char CancelStoppedRequest[] = "Cancels the request to the AI. Nothing is proposed from a stopped request.";
+static const char SiAiButtons[] = "SI: the \"SI System\" prompt of Settings > SI.\nShadow: the \"Shadow System\" prompt of Settings > SI.\nThe reply is shown in the Terminal window. The changes it proposes go to the \"AI changes\" list: nothing is applied by itself.";
+static const char SendToAi[] = "Sends the selected objects of the four lists (with their topic / property links) to the AI as one JSON object,\nwith the system prompt chosen by the radio buttons.";
+static const char HidePanel[] = "Hides the panel; the changes stay in the list (\"Show AI changes\" under the widgets).";
+static const char SwitchToEditorHighlight[] = "Switches to the editor (it cannot show the links or highlight the matches).";
+static const char CopyWholeNote[] = "Copies the whole text of the note.";
+static const char ReadOnlyViewLinks[] = "Read only view: the links can be clicked, the matches of the search are highlighted.";
+
+// ---- Notes window
+static const char NotesPriorityMarker[] = "Priority: blue = low, yellow = medium, red = high.\nEffort: the more intense the color, the bigger the effort (20 % .. 100 % saturation);\nlow efforts have a slight green tint, extreme efforts a brown one.";
+static const char NotesContentSearch[] = "Lists only the notes whose contents contain the text (not case sensitive).\nA phrase works too. \"a,b\": contains a or b   \"-a\": does not contain a.\nThe matches are highlighted in the Contents tab.";
+static const char ClearSearch[] = "Clears the search.";
+static const char ShowHiddenNotes[] = "Also lists the hidden notes (dimmed). Hide / Unhide is in the panel on the right.";
+static const char NotesAiButtons[] = "AI clean: the selected notes + the \"Clean System\" prompt (Settings > General > Notes).\nAI merge: two or more selected notes + the \"Merge System\" prompt.\nAI Json: ONLY the JSON text of the selected notes is sent; the reply is shown in the Terminal window and nothing is proposed.";
+static const char SendNotesToAi[] = "Sends the selected notes to the AI as chosen with the radio buttons above.\nAI clean / AI merge: the proposed changes go to the \"AI changes\" tab, nothing is changed before you apply them.\nAI Json: only the notes JSON is sent, the answer is only shown in the Terminal window.";
+static const char DuplicateNotes[] = "Makes a copy of the selected note(s). The copies become the selection.";
+static const char HiddenNotesNotListed[] = "Hidden notes are not listed unless \"Show hidden\" is checked.";
+static const char NotesSyncNow[] = "Synchronizes now: saves the pending changes, reads the local copy again and merges the remote copy (when there is one).\nChanges made on another computer only arrive this way (or when the remote copy is retried after a failure).";
+static const char UidFormat[] = "%s\n(right click: copy the Uid)";
+static const char UidLinkFormat[] = "%s\nClick: open   Right click: more";
+static const char SplitterResize[] = "Drag to resize the lower section. Double click: default size.";
+static const char AttachmentsFolderName[] = "Name of the attachments folder of this note.\nClick to copy.";
+static const char NotesModuleEmpty[] = "Optional: the module this note is about (every module is listed: the note has no project).";
+static const char NotesModuleHasProject[] = "Optional: the module this note is about (the modules of the project of the note).";
+static const char DueDateToday[] = "Sets the due date to today. Change it afterwards with the date picker.";
+static const char ClearDueDates[] = "Removes the due date of all the selected notes.";
+static const char PrecedenceExplanation[] = "Only TODO notes have a computed precedence, the other notes have 0.\nOne number (10..100, higher = more important) combining priority, effort and due date.\nPriority: Low 10, Medium 25, High 40 points.\nDue date: up to 45 points, halving every week before the deadline; the effort moves the\ndeadline earlier (Medium 2, High 7, Extreme 21 days). Overdue notes get up to 15 more.";
+// Dynamic format templates (REQ.IMGU.ARC.NFUN.00130). Printf templates keep the
+// runtime values in argument positions; the {name} template is substituted with
+// SvImGui::Tooltips::App::Format (never printf).
+static const char PriorityEffortFormat[] = "Priority: %s\nEffort: %s";
+static const char MarkerPriorityEffortFormat[] = "{priority}\n{effort}";
+static const char TextFormat[] = "%s"; // runtime text passed through unchanged (dynamic tooltip, REQ.IMGU.ARC.NFUN.00130)
+
+}
 namespace Detail
 {
 #if __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
@@ -543,6 +722,17 @@ inline std::string Format(TextView pattern,
         else result.push_back(pattern[i++]);
     }
     return result;
+}
+}
+// Substitutes {key1}/{key2} placeholders in pattern (REQ.IMGU.ARC.NFUN.00130).
+// The substitution itself lives in Detail::Format above; the runtime values are
+// passed as data, never as format strings or markdown.
+namespace App
+{
+inline std::string Format(const char *pattern, const char *key1, const char *value1,
+                          const char *key2, const char *value2)
+{
+    return SvImGui::Tooltips::Detail::Format(pattern, key1, value1, key2, value2);
 }
 }
 inline std::string Object(Detail::TextView label, Detail::TextView details)
