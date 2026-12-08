@@ -16,6 +16,12 @@ struct MarkdownPolicy {
     bool immutable = false;
     bool renderOnlyTaskToggle = false;
     bool automaticHighlight = true;
+    // Editor mode only: which parts of the widget are drawn. Both default to true (the editor with the
+    // rendered preview under it). A host that lays the two out side by side (e.g. in a resizable split)
+    // calls MarkdownWidget twice for the same document: once with showPreview = false (the editor) and
+    // once with mode = RenderOnly (the preview). showPreview = false also hides the preview in RenderOnly.
+    bool showEditor = true;
+    bool showPreview = true;
 };
 enum class MarkdownBlockKind { Paragraph, Heading, List, Quote, Table, Code, Divider };
 enum class MarkdownBlockRole { Block, ListItem, TableHead, TableBody, TableRow, TableCell };
@@ -145,6 +151,10 @@ struct MarkdownWidgetState {
     size_t caret = 0;
     MarkdownId insertBefore = 0;
     bool formattingRequested = false;
+    // Selection toolbar (floating window next to the end of the selection, never steals focus from the editor).
+    bool formatToolbarOpen = false;
+    bool formatToolbarFocused = false; // measured by the toolbar window itself, used on the next frame
+    bool formatToolbarHovered = false;
     char linkTarget[1024] = "https://";
     float color[3] = {1.f, 0.4f, 0.2f};
     std::vector<MarkdownCommand> queuedCommands;
@@ -165,7 +175,11 @@ struct MarkdownServices {
 // file loading or transclusion resolution. Widget state belongs to caller; source,
 // blocks and history live only in document. Returns whether source changed.
 // Editor presents per-block multiline source plus a raw preview, selection toolbar,
-// insertion and structural controls. Cross-block contiguous ranges may be supplied
+// insertion and structural controls. Undo / redo are keyboard shortcuts of the editor (Ctrl+Z,
+// Ctrl+Y / Ctrl+Shift+Z) while its source box (or its window) has the focus; there are no buttons.
+// The selection toolbar appears when a mouse selection is released (or from the "Format selected text"
+// button) without taking the focus: the selection stays live (copy / cut / delete / typing work) and
+// any key press closes the toolbar. See MarkdownPolicy::showEditor / showPreview for split layouts. Cross-block contiguous ranges may be supplied
 // explicitly through state.selectionBegin/End; mouse selection is local to an editor.
 // Selection always uses the current context's ImGuiCol_TextSelectedBg.
 // Nested children expose parser hierarchy and line envelopes; cross-parent moves
