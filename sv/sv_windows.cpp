@@ -357,6 +357,17 @@ void UpdateManagedWindows(WindowRegistry& registry, WindowRuntime& runtime)
     IM_ASSERT(ImGui::GetCurrentContext() && !GImGui->WithinFrameScope);
     IM_ASSERT(!runtime.context || runtime.context == GImGui);
     IM_ASSERT(!GImGui->WindowTitleControlsUserData || GImGui->WindowTitleControlsUserData == &runtime);
+    // NewFrame normally loads stock ini data lazily. Its docking ReadInit clears
+    // all nodes, including a managed tree applied here just before that frame.
+    // Finish stock initialization first; managed snapshots then restore last.
+    if (!GImGui->SettingsLoaded)
+    {
+        if (GImGui->IO.IniFilename)
+            ImGui::LoadIniSettingsFromDisk(GImGui->IO.IniFilename);
+        // A missing/empty file (or disabled ini) does not set SettingsLoaded.
+        if (!GImGui->SettingsLoaded)
+            ImGui::LoadIniSettingsFromMemory("");
+    }
     runtime.context = GImGui; runtime.registry = &registry;
     GImGui->WindowTitleControls = TitleControls;
     GImGui->DockNodeIsReserved = Reserved;
