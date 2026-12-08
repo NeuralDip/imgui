@@ -654,6 +654,43 @@ void DecorateEditor(const std::string& text,size_t base,const MarkdownWidgetStat
     }
     draw->PopClipRect();
 }
+// Screen position of a source offset inside the source box (the box's own child window, see DecorateEditor).
+bool EditorPoint(const std::string& text,size_t base,size_t offset,ImGuiID id,ImVec2& out) {
+    auto* parent=ImGui::GetCurrentWindow();ImGuiWindow* child=nullptr;
+    for(auto* candidate:parent->DC.ChildWindows)if(candidate->ChildId==id)child=candidate;
+    if(!child||offset<base||offset-base>text.size())return false;
+    auto* input=ImGui::GetInputTextState(id);
+    float scrollX=input?input->Scroll.x:0.f;
+    size_t pos=offset-base,line=LineStart(text,pos);
+    out.x=child->Pos.x+ImGui::GetStyle().FramePadding.x-scrollX+ImGui::CalcTextSize(text.data()+line,text.data()+pos).x;
+    out.y=child->Pos.y+ImGui::GetStyle().FramePadding.y-child->Scroll.y+(float)std::count(text.begin(),text.begin()+line,'\n')*ImGui::GetTextLineHeight();
+    return true;
+}
+// ImGui only draws the selection of the ACTIVE input. While the toolbar is open the input may be inactive
+// (a toolbar button was clicked), but the selection it will act on must stay visible.
+void DrawStoredSelection(const std::string& text,size_t base,size_t begin,size_t end,ImGuiID id) {
+    auto* parent=ImGui::GetCurrentWindow();ImGuiWindow* child=nullptr;
+    for(auto* candidate:parent->DC.ChildWindows)if(candidate->ChildId==id)child=candidate;
+    if(!child||begin<base||end<=begin||end-base>text.size())return;
+    auto* input=ImGui::GetInputTextState(id);
+    float scrollX=input?input->Scroll.x:0.f,lh=ImGui::GetTextLineHeight();
+    ImVec2 origin(child->Pos.x+ImGui::GetStyle().FramePadding.x-scrollX,child->Pos.y+ImGui::GetStyle().FramePadding.y-child->Scroll.y);
+    auto* draw=child->DrawList;draw->PushClipRect(child->InnerClipRect.Min,child->InnerClipRect.Max,true);
+    ImU32 color=ImGui::GetColorU32(ImGuiCol_TextSelectedBg);
+    size_t a=begin-base,b=end-base,pos=a;
+    size_t lineIndex=(size_t)std::count(text.begin(),text.begin()+LineStart(text,a),'\n');
+    while(pos<b) {
+        size_t line=LineStart(text,pos),nl=text.find('\n',pos),lineEnd=nl==std::string::npos?text.size():nl,stop=std::min(b,lineEnd);
+        float x0=origin.x+ImGui::CalcTextSize(text.data()+line,text.data()+pos).x;
+        float x1=origin.x+ImGui::CalcTextSize(text.data()+line,text.data()+stop).x;
+        if(stop<b)x1+=ImGui::CalcTextSize(" ").x; // the selected line break
+        float y=origin.y+(float)lineIndex*lh;
+        draw->AddRectFilled(ImVec2(x0,y),ImVec2(x1,y+lh),color);
+        if(nl==std::string::npos||stop>=b)break;
+        pos=nl+1;++lineIndex;
+    }
+    draw->PopClipRect();
+}
 }
 bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const MarkdownPolicy& p,const MarkdownServices& services) {
     uint64_t original=d.version;StableIdScope documentIdScope(d.id);
@@ -662,11 +699,9 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
     refreshHighlights();
     bool author=MarkdownCanEdit(d,p);
     const char* names[]={"Heading 1","Heading 2","Heading 3","Heading 4","Paragraph","Bullet list","Numbered list","Checklist task","Divider","Table","Fenced code","Link","Image","Object link"};
-    if(p.mode==MarkdownMode::Editor) {
+    if(p.mode==MarkdownMode::Editor&&p.showEditor) {
         ImGui::BeginDisabled(!author);
-        if(ImGui::Button("Undo"))UndoMarkdown(d,p);ImGui::SameLine();
-        if(ImGui::Button("Redo"))RedoMarkdown(d,p);
-        ImGui::SameLine();if(ImGui::Button("Edit whole document")){state.activeBlock=0;state.bufferVersion=~uint64_t(0);}
+        if(ImGui::Button("Edit whole document")){state.activeBlock=0;state.bufferVersion=~uint64_t(0);}
         MarkdownId remove=0,move=0,before=0,merge=0,split=0;
         auto blocks=d.blocks;
         for(size_t i=0;i<blocks.size();++i) {
@@ -736,28 +771,88 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
             if(state.activeBlock)state.bufferVersion=~uint64_t(0);
             else {state.editBuffer=d.source;state.bufferVersion=d.version;}
         }
-        refreshHighlights();
-        if(p.automaticHighlight&&!p.immutable)DecorateEditor(state.editBuffer,state.activeBlock?base:0,state,sourceId,sourceFont);
-        if(state.selectionBegin<state.selectionEnd&&state.selectionEnd<=d.source.size()) {
-            if(!ImGui::IsMouseDown(0)&&ImGui::IsItemActive())ImGui::OpenPopup("Format selection");
-            if(ImGui::Button("Format selected text"))ImGui::OpenPopup("Format selection");
-            if(ImGui::BeginPopup("Format selection")) {
-                auto format=[&](MarkdownFormat f,const std::string& arg=""){FormatMarkdown(d,p,d.version,state.selectionBegin,state.selectionEnd,f,arg);state.selectionBegin=state.selectionEnd=0;ImGui::CloseCurrentPopup();};
-                if(ImGui::MenuItem("Bold"))format(MarkdownFormat::Bold);
-                if(ImGui::MenuItem("Italic"))format(MarkdownFormat::Italic);
-                if(ImGui::MenuItem("Code snippet"))format(MarkdownFormat::Code);
-                ImGui::ColorEdit3("Text color",state.color);
-                if(ImGui::Button("Apply color")){char color[8];std::snprintf(color,sizeof(color),"#%02X%02X%02X",(int)(state.color[0]*255+.5f),(int)(state.color[1]*255+.5f),(int)(state.color[2]*255+.5f));format(MarkdownFormat::Color,color);}
-                ImGui::InputText("URL / cmd",state.linkTarget,sizeof(state.linkTarget));
-                if(ImGui::Button("Convert to link"))format(MarkdownFormat::Link,state.linkTarget);
-                if(ImGui::Button("Copy"))ImGui::SetClipboardText(d.source.substr(state.selectionBegin,state.selectionEnd-state.selectionBegin).c_str());
-                if(ImGui::Button("Delete selected text")){ReplaceMarkdown(d,p,d.version,state.selectionBegin,state.selectionEnd,"","Delete selection");state.selectionBegin=state.selectionEnd=0;ImGui::CloseCurrentPopup();}
-                ImGui::EndPopup();
+        // Item state of the source box, captured before anything else changes "the last item".
+        const bool inputActive=ImGui::GetActiveID()==sourceId,inputHovered=ImGui::IsItemHovered();
+        const ImVec2 inputMin=ImGui::GetItemRectMin(),inputMax=ImGui::GetItemRectMax();
+        // Undo / redo live here (the source box runs with NoUndoRedo: the document owns the history).
+        // Active while the source box is being edited, or while this widget's window has the focus and no other item is active.
+        if(author&&!edited&&(inputActive||(ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows)&&ImGui::GetActiveID()==0))) {
+            bool redo=ImGui::IsKeyChordPressed(ImGuiMod_Ctrl|ImGuiKey_Y,ImGuiInputFlags_Repeat)||ImGui::IsKeyChordPressed(ImGuiMod_Ctrl|ImGuiMod_Shift|ImGuiKey_Z,ImGuiInputFlags_Repeat);
+            bool undo=!redo&&ImGui::IsKeyChordPressed(ImGuiMod_Ctrl|ImGuiKey_Z,ImGuiInputFlags_Repeat);
+            if((undo||redo)&&(undo?UndoMarkdown(d,p):RedoMarkdown(d,p))) {
+                state.selectionBegin=state.selectionEnd=0;state.formatToolbarOpen=false;
+                // the source box reloads on the next frame (bufferVersion != version)
             }
         }
-        ImGui::EndDisabled();ImGui::SeparatorText("Raw markdown preview");
+        refreshHighlights();
+        const std::string& boxText=state.editBuffer;const size_t boxBase=state.activeBlock?base:0;
+        if(p.automaticHighlight&&!p.immutable)DecorateEditor(boxText,boxBase,state,sourceId,sourceFont);
+        const bool hasSelection=state.selectionBegin<state.selectionEnd&&state.selectionEnd<=d.source.size();
+        if(!hasSelection)state.formatToolbarOpen=false;
+        if(hasSelection) {
+            // The toolbar opens when a mouse selection is released in the source box. It never takes the
+            // focus, so the selection stays live: Delete / Ctrl+C / Ctrl+X / typing act on it at once.
+            if(ImGui::IsMouseReleased(0)&&inputActive)state.formatToolbarOpen=true;
+            if(ImGui::Button("Format selected text"))state.formatToolbarOpen=true;
+        }
+        if(state.formatToolbarOpen) {
+            // Any key press closes it, except while the toolbar itself is being used (its URL field, its color picker).
+            bool keyPressed=ImGui::IsKeyPressed(ImGuiKey_Escape,false);
+            for(int k=ImGuiKey_Tab;!keyPressed&&k<=ImGuiKey_KeypadEqual;++k) {
+                if((k>=ImGuiKey_LeftCtrl&&k<=ImGuiKey_RightSuper)||k==ImGuiKey_Menu)continue; // modifiers alone do not count
+                keyPressed=ImGui::IsKeyPressed((ImGuiKey)k,false);
+            }
+            if(keyPressed&&(!state.formatToolbarFocused||ImGui::IsKeyPressed(ImGuiKey_Escape,false)))state.formatToolbarOpen=false;
+            // A click outside the source box and the toolbar closes it too (unless one of its popups is open).
+            if(ImGui::IsMouseClicked(0)&&!inputHovered&&!state.formatToolbarHovered&&!ImGui::IsPopupOpen("",ImGuiPopupFlags_AnyPopupId))state.formatToolbarOpen=false;
+        }
+        state.formatToolbarFocused=state.formatToolbarHovered=false;
+        if(state.formatToolbarOpen&&hasSelection) {
+            if(!inputActive)DrawStoredSelection(boxText,boxBase,state.selectionBegin,state.selectionEnd,sourceId);
+            // Placed just under the end of the selection (above its line when there is no room below), so the selection stays visible.
+            ImVec2 endPoint;float lineHeight=ImGui::GetTextLineHeight();
+            bool anchored=EditorPoint(boxText,boxBase,state.selectionEnd,sourceId,endPoint)&&
+                endPoint.y>=inputMin.y&&endPoint.y+lineHeight<=inputMax.y&&endPoint.x>=inputMin.x&&endPoint.x<=inputMax.x;
+            if(anchored) {
+                const ImGuiStyle& style=ImGui::GetStyle();
+                const ImGuiViewport* viewport=ImGui::GetWindowViewport();
+                float width=ImGui::GetFontSize()*27.f,height=ImGui::GetFrameHeightWithSpacing()*3.f+style.WindowPadding.y*2.f;
+                ImVec2 pos(endPoint.x+4.f,endPoint.y+lineHeight+2.f);
+                if(pos.y+height>viewport->WorkPos.y+viewport->WorkSize.y)pos.y=endPoint.y-height-2.f;
+                pos.x=std::max(viewport->WorkPos.x,std::min(pos.x,viewport->WorkPos.x+viewport->WorkSize.x-width));
+                pos.y=std::max(viewport->WorkPos.y,pos.y);
+                ImGui::SetNextWindowViewport(viewport->ID);
+                ImGui::SetNextWindowPos(pos);
+                ImGuiWindowFlags toolbarFlags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoScrollbar|
+                    ImGuiWindowFlags_NoScrollWithMouse|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoDocking|
+                    ImGuiWindowFlags_NoFocusOnAppearing|ImGuiWindowFlags_NoNavFocus;
+                if(ImGui::Begin("##sv_md_format_toolbar",nullptr,toolbarFlags)) {
+                    // A window that was hidden is behind the (since focused) editor window: keep the toolbar in front of it.
+                    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+                    auto format=[&](MarkdownFormat f,const std::string& arg=""){FormatMarkdown(d,p,d.version,state.selectionBegin,state.selectionEnd,f,arg);state.selectionBegin=state.selectionEnd=0;state.formatToolbarOpen=false;};
+                    if(ImGui::Button("Bold"))format(MarkdownFormat::Bold);
+                    ImGui::SameLine();if(ImGui::Button("Italic"))format(MarkdownFormat::Italic);
+                    ImGui::SameLine();if(ImGui::Button("Code"))format(MarkdownFormat::Code);
+                    ImGui::SameLine();if(ImGui::Button("Copy")){ImGui::SetClipboardText(d.source.substr(state.selectionBegin,state.selectionEnd-state.selectionBegin).c_str());state.formatToolbarOpen=false;}
+                    ImGui::SameLine();if(ImGui::Button("Delete")){ReplaceMarkdown(d,p,d.version,state.selectionBegin,state.selectionEnd,"","Delete selection");state.selectionBegin=state.selectionEnd=0;state.formatToolbarOpen=false;}
+                    ImGui::SetNextItemWidth(ImGui::GetFontSize()*10.f);
+                    ImGui::ColorEdit3("##color",state.color);
+                    ImGui::SameLine();
+                    if(ImGui::Button("Apply color")){char color[8];std::snprintf(color,sizeof(color),"#%02X%02X%02X",(int)(state.color[0]*255+.5f),(int)(state.color[1]*255+.5f),(int)(state.color[2]*255+.5f));format(MarkdownFormat::Color,color);}
+                    ImGui::SetNextItemWidth(ImGui::GetFontSize()*16.f);
+                    ImGui::InputText("##link",state.linkTarget,sizeof(state.linkTarget));
+                    ImGui::SameLine();
+                    if(ImGui::Button("Link"))format(MarkdownFormat::Link,state.linkTarget);
+                    state.formatToolbarFocused=ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+                    state.formatToolbarHovered=ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows|ImGuiHoveredFlags_AllowWhenBlockedByPopup);
+                }
+                ImGui::End();
+            }
+        }
+        ImGui::EndDisabled();
+        if(p.showPreview)ImGui::SeparatorText("Raw markdown preview");
     }
-    if(services.renderer) {
+    if(p.showPreview&&services.renderer) {
         RichMd::RawRenderHooks hooks;hooks.requireControlForLinks=p.mode==MarkdownMode::Editor;hooks.restrictedHtml=true;hooks.plainCode=true;
         hooks.parserFlags=MarkdownParserFlags;
         std::exception_ptr callbackException;
@@ -780,7 +875,7 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
         rendererScope.Install(&hooks);RichMd::RenderRaw(d.source);
         if(callbackException)std::rethrow_exception(callbackException);
         for(auto& task:toggles)ToggleMarkdownTask(d,p,task);
-    } else ImGui::TextDisabled("Markdown renderer context required");
+    } else if(p.showPreview)ImGui::TextDisabled("Markdown renderer context required");
     return original!=d.version;
 }
 }
