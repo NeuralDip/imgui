@@ -144,7 +144,7 @@ struct MarkdownHighlight {
 std::vector<MarkdownHighlight> MarkdownHighlights(const std::string&);
 struct MarkdownWidgetState {
     MarkdownId boundDocument = 0;
-    MarkdownId activeBlock = 0;
+    MarkdownId activeBlock = 0; // unused by the editor now (it always edits the whole document); kept for compatibility
     uint64_t bufferVersion = ~uint64_t(0);
     std::string editBuffer;
     size_t selectionBegin = 0, selectionEnd = 0;
@@ -174,9 +174,12 @@ struct MarkdownServices {
 // Requires ImGui frame and dedicated RichMd context. Uses RenderRaw, never Render(),
 // file loading or transclusion resolution. Widget state belongs to caller; source,
 // blocks and history live only in document. Returns whether source changed.
-// Editor presents per-block multiline source plus a raw preview, selection toolbar,
-// insertion and structural controls. Undo / redo are keyboard shortcuts of the editor (Ctrl+Z,
-// Ctrl+Y / Ctrl+Shift+Z) while its source box (or its window) has the focus; there are no buttons.
+// Editor presents ONE multiline source box for the whole document that fills the available area
+// (plus a raw preview below it unless showPreview is false), a selection toolbar and a gutter on the
+// left of the box: a '+' on the first line of every block inserts a block there (right-click it for
+// delete / move / split / merge) and a last '+' appends. There are no per-block edit buttons. Undo / redo are
+// keyboard shortcuts of the editor (Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z) while its source box (or its window)
+// has the focus; there are no buttons.
 // The selection toolbar appears when a mouse selection is released (or from the "Format selected text"
 // button) without taking the focus: the selection stays live (copy / cut / delete / typing work) and
 // any key press closes the toolbar. See MarkdownPolicy::showEditor / showPreview for split layouts. Cross-block contiguous ranges may be supplied

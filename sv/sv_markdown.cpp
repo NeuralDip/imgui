@@ -701,57 +701,17 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
     const char* names[]={"Heading 1","Heading 2","Heading 3","Heading 4","Paragraph","Bullet list","Numbered list","Checklist task","Divider","Table","Fenced code","Link","Image","Object link"};
     if(p.mode==MarkdownMode::Editor&&p.showEditor) {
         ImGui::BeginDisabled(!author);
-        if(ImGui::Button("Edit whole document")){state.activeBlock=0;state.bufferVersion=~uint64_t(0);}
-        MarkdownId remove=0,move=0,before=0,merge=0,split=0;
-        auto blocks=d.blocks;
-        for(size_t i=0;i<blocks.size();++i) {
-            auto block=blocks[i];PushStable(block.id);
-            bool hover=ImGui::IsMouseHoveringRect(ImGui::GetCursorScreenPos(),
-                ImVec2(ImGui::GetCursorScreenPos().x+ImGui::GetContentRegionAvail().x,ImGui::GetCursorScreenPos().y+ImGui::GetFrameHeight()));
-            if(!hover)ImGui::PushStyleVar(ImGuiStyleVar_Alpha,0.f);
-            if(ImGui::SmallButton("+")){state.insertBefore=block.id;ImGui::OpenPopup("Insert");}
-            if(!hover)ImGui::PopStyleVar();
-            if(ImGui::BeginPopup("Insert")) {
-                for(int k=0;k<14;++k)if(ImGui::MenuItem(names[k])){InsertMarkdown(d,p,state.insertBefore,MarkdownComponentSource((MarkdownComponent)k));ImGui::CloseCurrentPopup();break;}
-                ImGui::EndPopup();
-            }
-            ImGui::SameLine();
-            std::string label=d.source.substr(block.begin,std::min<size_t>(60,block.end-block.begin));
-            auto nl=label.find('\n');if(nl!=std::string::npos)label.resize(nl);
-            if(ImGui::Selectable((label+"###block").c_str(),state.activeBlock==block.id,0,ImVec2(0,ImGui::GetFrameHeight()))) {
-                state.activeBlock=block.id;state.bufferVersion=~uint64_t(0);
-            }
-            if(ImGui::BeginPopupContextItem("Structure")) {
-                bool range=state.selectionBegin!=state.selectionEnd;
-                bool covered=!range||(state.selectionBegin<=block.begin&&state.selectionEnd>=block.end);
-                ImGui::BeginDisabled(!covered);
-                if(ImGui::MenuItem("Delete block"))remove=block.id;
-                if(ImGui::MenuItem("Move up",nullptr,false,i>0)){move=block.id;before=blocks[i-1].id;}
-                if(ImGui::MenuItem("Move down",nullptr,false,i+1<blocks.size())){move=block.id;before=i+2<blocks.size()?blocks[i+2].id:d.sentinelId;}
-                if(ImGui::MenuItem("Split at safe caret boundary",nullptr,false,!range&&block.kind!=MarkdownBlockKind::Divider))split=block.id;
-                if(ImGui::MenuItem("Merge next compatible block",nullptr,false,i+1<blocks.size()&&block.kind==blocks[i+1].kind&&block.kind!=MarkdownBlockKind::Divider&&(!range||state.selectionEnd>=blocks[i+1].end)))merge=block.id;
-                ImGui::EndDisabled();
-                ImGui::EndPopup();
-            }PopStable();
-            if(d.version!=original)break;
-        }
-        if(remove)RemoveMarkdownBlock(d,p,remove);
-        if(move)MoveMarkdownBlock(d,p,move,before);
-        if(split)state.status=SplitMarkdownBlock(d,p,split,state.caret)?"Block split":"Caret is not a safe structural split boundary";
-        if(merge)state.status=MergeMarkdownBlock(d,p,merge)?"Blocks merged":"Blocks are not structurally compatible";
-        if(!state.status.empty())ImGui::TextDisabled("%s",state.status.c_str());
-        PushStable(d.sentinelId);
-        if(ImGui::Button("+  Append block (empty sentinel)"))ImGui::OpenPopup("Append");
-        if(ImGui::BeginPopup("Append")) {
-            for(int i=0;i<14;++i)if(ImGui::MenuItem(names[i])){InsertMarkdown(d,p,d.sentinelId,MarkdownComponentSource((MarkdownComponent)i));break;}
-            ImGui::EndPopup();
-        }PopStable();
-        size_t base=0,end=d.source.size();
-        if(state.activeBlock){auto* b=Find(d,state.activeBlock);if(b){base=b->begin;end=b->end;}else state.activeBlock=0;}
+        // The editor is ONE source box for the whole document that fills the available area. The block level
+        // controls live in a gutter on the left of the box, aligned with the first line of every block: a '+' that
+        // inserts a block there (right-click it for delete / move / split / merge) and a last '+' that appends.
+        // There is no per-block list and no per-block edit button anymore.
+        state.activeBlock=0;
+        const ImGuiStyle& style=ImGui::GetStyle();
+        const auto blocks=d.blocks;
         bool reload=state.bufferVersion!=d.version;
-        if(reload){state.editBuffer=d.source.substr(base,end-base);state.bufferVersion=d.version;}
+        if(reload){state.editBuffer=d.source;state.bufferVersion=d.version;}
         if(state.editBuffer.capacity()<256)state.editBuffer.reserve(256);
-        EditorCallbackData cb{&state,base};
+        EditorCallbackData cb{&state,0};
         ImFont* sourceFont=nullptr;
         if(services.renderer){RendererScope fontContext(services.renderer);sourceFont=RichMd::GetCodeFont().font;}
         struct SourceFontScope { bool active; explicit SourceFontScope(ImFont* font):active(font!=nullptr){if(active)ImGui::PushFont(font,ImGui::GetFontSize());}~SourceFontScope(){if(active)ImGui::PopFont();} };
@@ -761,15 +721,33 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
         ImGuiInputTextFlags flags=ImGuiInputTextFlags_CallbackResize|ImGuiInputTextFlags_CallbackAlways|ImGuiInputTextFlags_AllowTabInput|ImGuiInputTextFlags_NoUndoRedo;
         ImGuiID sourceId=ImGui::GetID("##source");
         if(reload)if(auto* input=ImGui::GetInputTextState(sourceId))input->ReloadUserBufAndKeepSelection();
-        bool edited=ImGui::InputTextMultiline("##source",state.editBuffer.data(),state.editBuffer.capacity()+1,ImVec2(-1,180),flags,EditorCallback,&cb);
+        // Height: the whole available area. A footer row (status text / "Format selected text") is only reserved while it
+        // has something to show, never while the mouse is dragging a selection in the box.
+        const float gutterWidth=ImGui::CalcTextSize("+").x+style.FramePadding.x*2.f+style.ItemInnerSpacing.x;
+        const bool previousSelection=state.selectionBegin<state.selectionEnd&&state.selectionEnd<=d.source.size();
+        const bool selecting=ImGui::GetActiveID()==sourceId&&(ImGui::IsMouseDown(0)||ImGui::IsMouseReleased(0));
+        const bool showFormatButton=previousSelection&&!state.formatToolbarOpen&&!selecting;
+        const bool showFooter=showFormatButton||!state.status.empty();
+        const float boxHeight=p.showPreview?180.f:-(showFooter?ImGui::GetFrameHeightWithSpacing():FLT_MIN);
+        ImGui::Indent(gutterWidth);
+        bool edited=ImGui::InputTextMultiline("##source",state.editBuffer.data(),state.editBuffer.capacity()+1,ImVec2(-FLT_MIN,boxHeight),flags,EditorCallback,&cb);
+        ImGui::Unindent(gutterWidth);
         if(edited) {
             state.editBuffer.resize(std::char_traits<char>::length(state.editBuffer.c_str()));
-            ReplaceMarkdown(d,p,state.bufferVersion,base,end,state.editBuffer,"Edit source");
-            // Keep ordinary typing attached to this stable block. A structural
-            // paste may produce multiple units; then continue in whole-source mode.
-            if(state.activeBlock&&d.blocks.size()!=blocks.size())state.activeBlock=0;
-            if(state.activeBlock)state.bufferVersion=~uint64_t(0);
-            else {state.editBuffer=d.source;state.bufferVersion=d.version;}
+            // Replace only the part that differs (common prefix / suffix, on UTF-8 boundaries) so that the untouched
+            // blocks keep their identity (and so does the target of an open '+' menu).
+            const std::string& oldText=d.source;const std::string& newText=state.editBuffer;
+            size_t a=0;while(a<oldText.size()&&a<newText.size()&&oldText[a]==newText[a])++a;
+            size_t tail=0;while(tail<oldText.size()-a&&tail<newText.size()-a&&oldText[oldText.size()-1-tail]==newText[newText.size()-1-tail])++tail;
+            size_t b=oldText.size()-tail;
+            while(a>0&&!Boundary(oldText,a))--a;
+            while(b<oldText.size()&&!Boundary(oldText,b))++b;
+            const size_t newEnd=newText.size()-(oldText.size()-b);
+            const std::string replacement=newText.substr(a,newEnd-a);
+            ReplaceMarkdown(d,p,state.bufferVersion,a,b,replacement,"Edit source");
+            // Whatever the document accepted is what the box shows next (a rejected edit is rolled back).
+            state.editBuffer=d.source;state.bufferVersion=d.version;
+            state.status.clear();
         }
         // Item state of the source box, captured before anything else changes "the last item".
         const bool inputActive=ImGui::GetActiveID()==sourceId,inputHovered=ImGui::IsItemHovered();
@@ -785,15 +763,91 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
             }
         }
         refreshHighlights();
-        const std::string& boxText=state.editBuffer;const size_t boxBase=state.activeBlock?base:0;
+        const std::string& boxText=state.editBuffer;const size_t boxBase=0;
         if(p.automaticHighlight&&!p.immutable)DecorateEditor(boxText,boxBase,state,sourceId,sourceFont);
+        // ---- gutter: block level controls, aligned with the first line of each block, scrolling with the box
+        const ImVec2 afterInput=ImGui::GetCursorScreenPos();
+        MarkdownId remove=0,move=0,before=0,merge=0,split=0;
+        if(ImGuiWindow* parent=ImGui::GetCurrentWindow()) {
+            ImGuiWindow* child=nullptr;
+            for(auto* candidate:parent->DC.ChildWindows)if(candidate->ChildId==sourceId)child=candidate;
+            if(child) {
+                const float lineHeight=ImGui::GetTextLineHeight();
+                const float top=child->Pos.y+style.FramePadding.y-child->Scroll.y;
+                const float gutterX=inputMin.x-gutterWidth;
+                size_t line=0,scanned=0;
+                auto lineOf=[&](size_t offset){const size_t stop=std::min(offset,d.source.size());for(;scanned<stop;++scanned)if(d.source[scanned]=='\n')++line;return line;};
+                // A '+' button on the given line; the row (gutter + box) brightens it. False when the line is not fully visible.
+                auto plus=[&](size_t atLine,bool& clicked,bool& rightClicked) {
+                    clicked=rightClicked=false;
+                    const float y=top+(float)atLine*lineHeight;
+                    if(y<inputMin.y||y+lineHeight>inputMax.y)return false;
+                    ImGui::SetCursorScreenPos(ImVec2(gutterX,y));
+                    const bool rowHover=ImGui::IsMouseHoveringRect(ImVec2(gutterX,y),ImVec2(inputMax.x,y+lineHeight));
+                    ImGui::PushStyleVar(ImGuiStyleVar_Alpha,style.Alpha*(rowHover?1.f:.3f));
+                    clicked=ImGui::SmallButton("+");
+                    rightClicked=ImGui::IsItemClicked(ImGuiMouseButton_Right);
+                    ImGui::PopStyleVar();
+                    return true;
+                };
+                size_t lastBlockLine=0;
+                for(size_t i=0;i<blocks.size();++i) {
+                    const auto& block=blocks[i];
+                    const size_t blockLine=lineOf(block.begin);lastBlockLine=blockLine;
+                    PushStable(block.id);
+                    bool clicked,rightClicked;
+                    if(plus(blockLine,clicked,rightClicked)) {
+                        ImGui::SetItemTooltip("Insert a block here (right-click: delete / move / split / merge this block)");
+                        if(clicked){state.insertBefore=block.id;ImGui::OpenPopup("Insert");}
+                        if(rightClicked)ImGui::OpenPopup("Structure");
+                    }
+                    // The popups are submitted even when their button is scrolled out of view, so an open menu survives scrolling.
+                    if(ImGui::BeginPopup("Insert")) {
+                        for(int k=0;k<14;++k)if(ImGui::MenuItem(names[k])){InsertMarkdown(d,p,state.insertBefore,MarkdownComponentSource((MarkdownComponent)k));ImGui::CloseCurrentPopup();break;}
+                        ImGui::EndPopup();
+                    }
+                    if(ImGui::BeginPopup("Structure")) {
+                        bool range=state.selectionBegin!=state.selectionEnd;
+                        bool covered=!range||(state.selectionBegin<=block.begin&&state.selectionEnd>=block.end);
+                        ImGui::BeginDisabled(!covered);
+                        if(ImGui::MenuItem("Delete block"))remove=block.id;
+                        if(ImGui::MenuItem("Move up",nullptr,false,i>0)){move=block.id;before=blocks[i-1].id;}
+                        if(ImGui::MenuItem("Move down",nullptr,false,i+1<blocks.size())){move=block.id;before=i+2<blocks.size()?blocks[i+2].id:d.sentinelId;}
+                        if(ImGui::MenuItem("Split at safe caret boundary",nullptr,false,!range&&block.kind!=MarkdownBlockKind::Divider))split=block.id;
+                        if(ImGui::MenuItem("Merge next compatible block",nullptr,false,i+1<blocks.size()&&block.kind==blocks[i+1].kind&&block.kind!=MarkdownBlockKind::Divider&&(!range||state.selectionEnd>=blocks[i+1].end)))merge=block.id;
+                        ImGui::EndDisabled();
+                        ImGui::EndPopup();
+                    }
+                    PopStable();
+                    if(d.version!=original)break;
+                }
+                if(d.version==original) {
+                    // The append sentinel: on the first line after the last block (the line below the text when it does not end with a newline).
+                    size_t sentinelLine=lineOf(d.source.size());
+                    if(!blocks.empty()&&sentinelLine<=lastBlockLine)sentinelLine=lastBlockLine+1;
+                    PushStable(d.sentinelId);
+                    bool clicked,rightClicked;
+                    if(plus(sentinelLine,clicked,rightClicked)) {
+                        ImGui::SetItemTooltip("Append a block at the end");
+                        if(clicked)ImGui::OpenPopup("Append");
+                    }
+                    if(ImGui::BeginPopup("Append")) {
+                        for(int k=0;k<14;++k)if(ImGui::MenuItem(names[k])){InsertMarkdown(d,p,d.sentinelId,MarkdownComponentSource((MarkdownComponent)k));break;}
+                        ImGui::EndPopup();
+                    }
+                    PopStable();
+                }
+            }
+        }
+        // Back below the box. When nothing follows inside the widget the cursor stays on the box bottom edge (a cursor
+        // beyond the window content without a following item is an ImGui error and would add a scroll range).
+        ImGui::SetCursorScreenPos((showFooter||p.showPreview)?afterInput:ImVec2(afterInput.x,afterInput.y-style.ItemSpacing.y));
         const bool hasSelection=state.selectionBegin<state.selectionEnd&&state.selectionEnd<=d.source.size();
         if(!hasSelection)state.formatToolbarOpen=false;
         if(hasSelection) {
             // The toolbar opens when a mouse selection is released in the source box. It never takes the
             // focus, so the selection stays live: Delete / Ctrl+C / Ctrl+X / typing act on it at once.
             if(ImGui::IsMouseReleased(0)&&inputActive)state.formatToolbarOpen=true;
-            if(ImGui::Button("Format selected text"))state.formatToolbarOpen=true;
         }
         if(state.formatToolbarOpen) {
             // Any key press closes it, except while the toolbar itself is being used (its URL field, its color picker).
@@ -849,6 +903,16 @@ bool MarkdownWidget(MarkdownDocument& d,MarkdownWidgetState& state,const Markdow
                 ImGui::End();
             }
         }
+        // ---- footer (only while it has something to show) and the structural commands chosen in the gutter menus
+        if(showFooter) {
+            ImGui::AlignTextToFramePadding();
+            if(!state.status.empty()){ImGui::TextDisabled("%s",state.status.c_str());if(showFormatButton)ImGui::SameLine();}
+            if(showFormatButton&&ImGui::Button("Format selected text"))state.formatToolbarOpen=true;
+        }
+        if(remove)RemoveMarkdownBlock(d,p,remove);
+        if(move)MoveMarkdownBlock(d,p,move,before);
+        if(split)state.status=SplitMarkdownBlock(d,p,split,state.caret)?"Block split":"Caret is not a safe structural split boundary";
+        if(merge)state.status=MergeMarkdownBlock(d,p,merge)?"Blocks merged":"Blocks are not structurally compatible";
         ImGui::EndDisabled();
         if(p.showPreview)ImGui::SeparatorText("Raw markdown preview");
     }
