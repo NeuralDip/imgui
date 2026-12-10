@@ -139,12 +139,13 @@ void InitializeDemo(bool persist)
     InitializeMarkdown(host->document, 1,
         "# SV markdown\n\n"
         "One authoritative UTF-8 document, with **bold**, *italic*, ~~strike~~ and `inline code`.\n\n"
+        u8"Unicode: Ελληνικά — Αθήνα, **Ελληνικά**, *Ελληνικά*, `αβγ`, Кириллица.\n\n"
         "- [ ] Duplicate task\n- [X] Duplicate task\n  - [ ] Nested task\n\n"
         "## Links and objects\n\n"
         "[Dear ImGui](https://github.com/ocornut/imgui) and "
         "[inspect object](cmd://inspect?id=object%2F42).\n\n"
         "| Name | Value |\n| --- | --- |\n| UTF-8 | preserved |\n\n"
-        "```cpp\n// Plain monospaced code, not markdown syntax highlighting.\nint value = 42;\n```\n\n"
+        u8"```cpp\n// Plain monospaced code: Ελληνικά, Кириллица.\nint value = 42;\n```\n\n"
         "---\n\n"
         "> A structured quote stays together across edits.\n",
         [] { return host->next_id++; });

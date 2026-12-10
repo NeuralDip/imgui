@@ -198,9 +198,15 @@ namespace RichMd
         // Multiplier for the font size of the code blocks, relative to regularSize. Negative: codeSizeFactor
         float codeBlockSizeFactor = -1.f;
 
-        // Fonts merged into every markdown font (asset paths), e.g. an icon or a CJK font.
+        // Fonts merged into every markdown font, including the source editor/code font (asset paths),
+        // e.g. an icon or a CJK font. First font containing a glyph wins; no OS font fallback is performed.
         // Since Dear ImGui 1.92 glyphs are loaded on demand, so merging a large font costs nothing until it is used.
         std::vector<std::string> mergeFonts;
+
+        // Application-supplied monospaced font asset. Empty keeps Inconsolata (or legacy SourceCodePro).
+        // Missing code glyphs also fall back to fontBasePath's Regular face, after mergeFonts and host merges.
+        // That final text fallback uses the code font's cell advance; wider glyphs may overhang the cell.
+        std::string codeFontPath;
     };
 
 

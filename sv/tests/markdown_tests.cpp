@@ -186,6 +186,48 @@ int main() {
     CHECK(std::fabs(monospaceWidth-proportionalWidth)>1.f);
     hooks.highlights.clear();
     {
+        // Check real glyphs, not ImGui's replacement character, in text and source/code fonts.
+        const std::string multilingual = u8"Αθήνα αβγ Кириллица";
+        for (bool bold : {false, true})
+            for (bool italic : {false, true}) {
+                auto* font=RichMd::GetFont({italic,bold}).font;
+                CHECK(font->IsGlyphInFont(0x03B1)); // Greek alpha
+                CHECK(font->IsGlyphInFont(0x03AE)); // Greek eta with tonos
+                CHECK(font->IsGlyphInFont(0x0416)); // Cyrillic Zhe
+            }
+        auto* code=RichMd::GetCodeFont().font;
+        for (float size : {16.f,24.f}) {
+            auto* baked=code->GetFontBaked(size);
+            const float cell=baked->GetCharAdvance('M');
+            for (ImWchar cp : {ImWchar(0x03B1),ImWchar(0x03AE),ImWchar(0x0416)}) {
+                CHECK(baked->FindGlyphNoFallback(cp)!=nullptr);
+                CHECK(std::fabs(baked->GetCharAdvance(cp)-cell)<.01f);
+            }
+        }
+        frame(multilingual+" **"+multilingual+"** *"+multilingual+"* `"+multilingual+"`\n\n```\n"+multilingual+"\n```",false,false);
+        MarkdownDocument unicodeDocument;
+        CHECK(InitializeMarkdown(unicodeDocument,78,multilingual,ids));
+        MarkdownWidgetState unicodeState;
+        MarkdownServices unicodeServices;unicodeServices.renderer=renderer;
+        MarkdownPolicy unicodePolicy;unicodePolicy.mode=MarkdownMode::Editor;
+        ImGui::NewFrame();ImGui::Begin("Unicode source and preview");
+        MarkdownWidget(unicodeDocument,unicodeState,unicodePolicy,unicodeServices);
+        ImGui::End();ImGui::Render();
+        CHECK(unicodeDocument.source==multilingual&&unicodeState.editBuffer==multilingual);
+
+        // A host can replace the code font and supply additional fallback assets without changing the widget.
+        RichMd::MarkdownOptions options;
+        options.fontOptions.codeFontPath="fonts/Roboto/Roboto-Regular.ttf";
+        options.fontOptions.mergeFonts={"fonts/Inconsolata-Medium.ttf"};
+        auto* custom=RichMd::CreateContext(options);RichMd::SetCurrentContext(custom);
+        auto* customCode=RichMd::GetCodeFont().font;
+        CHECK(std::string(customCode->GetDebugName()).find("Roboto-Regular")!=std::string::npos);
+        CHECK(customCode->IsGlyphInFont(0x03B1));
+        // Inconsolata has U+2190 (left arrow), which the bundled Roboto lacks.
+        CHECK(customCode->IsGlyphInFont(0x2190));
+        RichMd::DestroyContext(custom);RichMd::SetCurrentContext(renderer);
+    }
+    {
         // An application context can disable autolinks for ordinary rendering;
         // SV's scoped parser dialect must still recognize its required URL set.
         RichMd::MarkdownOptions options;options.autolinks=false;

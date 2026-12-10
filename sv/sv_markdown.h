@@ -72,6 +72,8 @@ struct MarkdownDocument {
 };
 // Reinitializing the same document ID preserves its application-owned editable
 // flag; initializing a different ID starts a new editable document.
+// Input is strict UTF-8, not an ANSI/system-codepage string; offsets are UTF-8 bytes.
+// Language-independent storage does not imply font coverage (see MarkdownServices).
 bool InitializeMarkdown(MarkdownDocument&, MarkdownId documentId, const std::string& utf8,
                         std::function<MarkdownId()> allocateId);
 bool MarkdownCanEdit(const MarkdownDocument&, const MarkdownPolicy&, bool task = false);
@@ -163,6 +165,15 @@ struct MarkdownWidgetState {
     std::string status;
 };
 struct MarkdownServices {
+    // Fonts belong to the host's RichMd context, not the document. Before its first use,
+    // configure MarkdownOptions::fontOptions: fontBasePath for styled text, codeFontPath
+    // for source/inline/fenced code, and mergeFonts for additional Unicode coverage.
+    // Changing ImGui's default font alone does not change these Markdown fonts.
+    // The bundled fonts cover common Greek/Cyrillic via a code-font text fallback,
+    // not all Unicode. Ship suitable fonts for other scripts (e.g. Noto CJK).
+    // Use a renderer backend supporting dynamic font textures (ImGui 1.92+); no
+    // explicit glyph ranges are needed. Glyph coverage does not provide complex
+    // script shaping/bidi. Non-BMP text needs IMGUI_USE_WCHAR32 consistently in all targets.
     RichMd::Context* renderer = nullptr; // Application-created dedicated context; borrowed.
     const MarkdownActionRegistry* actions = nullptr;
     const MarkdownImagePolicy* images = nullptr;

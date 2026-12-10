@@ -603,7 +603,7 @@ namespace RichMd
             }
         private:
             // Adds a font from an asset (nullptr if the asset is missing). merge: into the last added font.
-            static ImFont* AddFontFromAsset(const std::string& assetPath, float fontSize, bool merge)
+            static ImFont* AddFontFromAsset(const std::string& assetPath, float fontSize, bool merge, float cellAdvance = 0.f)
             {
                 auto bytes = GetHostServices().ReadAsset(assetPath);
                 if (!bytes)
@@ -611,6 +611,8 @@ namespace RichMd
                 ImFontConfig cfg;
                 cfg.MergeMode = merge;
                 cfg.FontDataOwnedByAtlas = true;
+                if (cellAdvance > 0.f)
+                    cfg.GlyphMinAdvanceX = cfg.GlyphMaxAdvanceX = cellAdvance;
                 std::string stem = std::filesystem::path(assetPath).stem().string();
                 snprintf(cfg.Name, sizeof(cfg.Name), "%s %d", stem.c_str(), (int)std::lround(fontSize));
                 void* data = IM_ALLOC(bytes->size());
@@ -619,7 +621,7 @@ namespace RichMd
             }
 
             // Loads a markdown font and merges the merge fonts (options + host) into it
-            ImFont* LoadMarkdownFont(const std::string& assetPath, float fontSize) const
+            ImFont* LoadMarkdownFont(const std::string& assetPath, float fontSize, bool code = false) const
             {
                 ImFont* font = AddFontFromAsset(assetPath, fontSize, false);
                 if (font == nullptr)
@@ -631,6 +633,15 @@ namespace RichMd
                 for (const auto& mergeFont : mergeFonts)
                     if (AddFontFromAsset(mergeFont, fontSize, true) == nullptr && mMissingMergeFonts.insert(mergeFont).second)
                         GetHostServices().Log("merge font not found: " + mergeFont);
+                if (code)
+                {
+                    // Keep user-selected fallback priority. The regular text face then fills any remaining holes
+                    // (e.g. Greek/Cyrillic absent from bundled Inconsolata), without replacing existing code glyphs.
+                    const float advance = font->GetFontBaked(fontSize)->GetCharAdvance('M');
+                    const std::string textFont = MarkdownFontOptions_FontFilename(mMarkdownFontOptions, {});
+                    if (AddFontFromAsset(textFont, fontSize, true, advance) == nullptr && mMissingMergeFonts.insert(textFont).second)
+                        GetHostServices().Log("code fallback font not found: " + textFont);
+                }
                 return font;
             }
 
@@ -654,11 +665,12 @@ namespace RichMd
                 }
 
                 float fontSize = MarkdownFontOptions_FontSize(mMarkdownFontOptions, 0);
-                mFontCode = LoadMarkdownFont("fonts/Inconsolata-Medium.ttf", fontSize);
-                if (mFontCode == nullptr) {
+                const auto& codeFontPath = mMarkdownFontOptions.codeFontPath;
+                mFontCode = LoadMarkdownFont(codeFontPath.empty() ? "fonts/Inconsolata-Medium.ttf" : codeFontPath, fontSize, true);
+                if (mFontCode == nullptr && codeFontPath.empty()) {
                     // SourceCodePro-Regular was the old default font for code
                     // we try to load it, to be nice with older users
-                    mFontCode = LoadMarkdownFont("fonts/SourceCodePro-Regular.ttf", fontSize);
+                    mFontCode = LoadMarkdownFont("fonts/SourceCodePro-Regular.ttf", fontSize, true);
                 }
                 if (mFontCode == nullptr) {
                     GetHostServices().Log(std::string("Markdown code font not found! ") + help);
