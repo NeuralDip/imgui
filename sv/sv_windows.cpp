@@ -50,6 +50,47 @@ ImGuiWindow* Native(const ManagedWindow& w)
 {
     return ImGui::FindWindowByName(ManagedWindowName(w).c_str());
 }
+// A docked window whose dock tree lives on another monitor is restored on the MAIN monitor: its dock host window adopts the
+// viewport of its first window, and a brand new window starts in the main viewport (stock ImGui avoids this because the ini
+// settings of a window carry ViewportId / ViewportPos; managed windows opt out of the ini, see BeginManagedWindow). So for the
+// frame that creates the window we hand it one-shot settings that name a viewport placed where the dock tree was saved.
+// Windows of the same dock tree get the same ViewportId and therefore end up in the same platform window.
+// Returns true when settings were seeded (the caller then drops NoSavedSettings for that one Begin).
+bool SeedRestoreViewport(const ManagedWindow& w)
+{
+    ImGuiContext& g = *GImGui;
+    if (!(g.IO.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) || !w.placement.dock_id || Native(w))
+        return false;
+    ImGuiDockNode* node = ImGui::DockBuilderGetNode(w.placement.dock_id);
+    if (!node)
+        return false;
+    ImGuiDockNode* root = ImGui::DockNodeGetRootNode(node);
+    if (!root || root->IsDockSpace())
+        return false; // application dockspaces are laid out by the host, inside the main viewport
+    const ImGuiViewport* main = ImGui::GetMainViewport();
+    const ImRect main_rect(main->Pos, main->Pos + main->Size);
+    const ImVec2 center = root->Pos + root->Size * 0.5f;
+    if (main_rect.Contains(center))
+        return false; // the tree is on the main monitor: nothing to do
+    if (std::abs(root->Pos.x) > 30000.0f || std::abs(root->Pos.y) > 30000.0f || std::abs(w.placement.position.x) > 30000.0f)
+        return false; // does not fit the 16 bit settings fields
+    const std::string name = ManagedWindowName(w);
+    ImGuiWindowSettings* s = ImGui::FindWindowSettingsByID(ImHashStr(name.c_str()));
+    if (!s)
+        s = ImGui::CreateNewWindowSettings(name.c_str());
+    const ImGuiID root_id = root->ID;
+    s->ViewportPos = ImVec2ih(root->Pos);
+    s->ViewportId = ImHashData(&root_id, sizeof(root_id), 0x5356) | 1u;
+    s->Pos = ImVec2ih(w.placement.position - root->Pos);
+    s->Size = ImVec2ih(w.placement.size);
+    s->DockId = 0;       // the dock slot is applied by SetNextWindowDockID
+    s->DockOrder = -1;
+    s->Collapsed = false;
+    s->IsChild = false;
+    s->WantApply = true;
+    s->WantDelete = false;
+    return true;
+}
 ManagedWindow* Registered(WindowRegistry& registry, ImGuiWindow* native)
 {
     if (!native) return nullptr;
@@ -434,8 +475,10 @@ bool BeginManagedWindow(WindowRegistry& registry, WindowRuntime& runtime, std::u
         if (auto* n = Native(*w)) n->DockOrder = static_cast<short>(w->placement.tab_order);
     }
     ImGui::SetNextWindowCollapsed(false);
+    // First frame of a window restored into a dock tree on another monitor: let ImGui read the viewport seed (see above)
+    const bool seeded = w->apply_placement && SeedRestoreViewport(*w);
     bool visible = ImGui::Begin(ManagedWindowName(*w).c_str(), nullptr,
-        (flags & ~ImGuiWindowFlags_NoTitleBar) | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+        (flags & ~ImGuiWindowFlags_NoTitleBar) | ImGuiWindowFlags_NoCollapse | (seeded ? 0 : ImGuiWindowFlags_NoSavedSettings));
     ImGuiWindow* native = ImGui::GetCurrentWindow();
     if (w->restore_tab_pending)
         native->DockOrder = static_cast<short>(w->placement.tab_order);
